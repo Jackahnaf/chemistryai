@@ -1,0 +1,8 @@
+envs/*/
+!envs/specs/
+.venv/
+weights/
+logs/
+__pycache__/
+*.pyc
+.pytest_cache/

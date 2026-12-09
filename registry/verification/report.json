@@ -1,0 +1,976 @@
+{
+  "generated": "2026-12-09T03:55:07Z",
+  "machine": {
+    "platform": "Linux-6.18.44-fc-v1401-x86_64-with-glibc2.39",
+    "python": "3.11.15",
+    "cpu_count": 4,
+    "gpu": "none"
+  },
+  "note": "Each entry records whether the integration ran here and how long it took. These are integration checks and timings, not accuracy benchmarks.",
+  "results": [
+    {
+      "model_id": "chgnet-0.3.0",
+      "model_name": "CHGNet",
+      "task": "atomistic.single_point",
+      "ok": true,
+      "wall_s": 2.81,
+      "timing": {
+        "load_s": 2.677,
+        "compute_s": 0.072,
+        "total_s": 2.749
+      },
+      "versions": {
+        "chgnet": "0.4.2",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "pymatgen": "2026.10.24",
+        "weights": "chgnet 0.3.0 bundled checkpoint"
+      },
+      "sample_output": {
+        "value": -42.5101318359375,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "chgnet-0.3.0",
+      "model_name": "CHGNet",
+      "task": "atomistic.relax",
+      "ok": true,
+      "wall_s": 0.03,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.031,
+        "total_s": 0.031
+      },
+      "versions": {
+        "chgnet": "0.4.2",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "pymatgen": "2026.10.24",
+        "weights": "chgnet 0.3.0 bundled checkpoint"
+      },
+      "sample_output": {
+        "value": -42.5101318359375,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "chgnet-0.3.0",
+      "model_name": "CHGNet",
+      "task": "atomistic.md",
+      "ok": true,
+      "wall_s": 0.33,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.327,
+        "total_s": 0.327
+      },
+      "versions": {
+        "chgnet": "0.4.2",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "pymatgen": "2026.10.24",
+        "weights": "chgnet 0.3.0 bundled checkpoint"
+      }
+    },
+    {
+      "model_id": "chgnet-0.3.0",
+      "model_name": "CHGNet",
+      "task": "materials.magmom",
+      "ok": true,
+      "wall_s": 0.07,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.07,
+        "total_s": 0.07
+      },
+      "versions": {
+        "chgnet": "0.4.2",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "pymatgen": "2026.10.24",
+        "weights": "chgnet 0.3.0 bundled checkpoint"
+      }
+    },
+    {
+      "model_id": "mace-mp-0-medium",
+      "model_name": "MACE-MP-0 (medium)",
+      "task": "atomistic.single_point",
+      "ok": true,
+      "wall_s": 4.93,
+      "timing": {
+        "load_s": 4.609,
+        "compute_s": 0.238,
+        "total_s": 4.848
+      },
+      "versions": {
+        "mace-torch": "0.3.17",
+        "torch": "2.15.0",
+        "e3nn": "0.4.4",
+        "ase": "3.30.0",
+        "weights": "MACE-MP-0 2023-12-03 medium"
+      },
+      "sample_output": {
+        "value": -42.734551903069516,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "mace-mp-0-medium",
+      "model_name": "MACE-MP-0 (medium)",
+      "task": "atomistic.relax",
+      "ok": true,
+      "wall_s": 0.03,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.032,
+        "total_s": 0.032
+      },
+      "versions": {
+        "mace-torch": "0.3.17",
+        "torch": "2.15.0",
+        "e3nn": "0.4.4",
+        "ase": "3.30.0",
+        "weights": "MACE-MP-0 2023-12-03 medium"
+      },
+      "sample_output": {
+        "value": -42.734551903069516,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "mace-mp-0-medium",
+      "model_name": "MACE-MP-0 (medium)",
+      "task": "atomistic.md",
+      "ok": true,
+      "wall_s": 0.82,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.82,
+        "total_s": 0.82
+      },
+      "versions": {
+        "mace-torch": "0.3.17",
+        "torch": "2.15.0",
+        "e3nn": "0.4.4",
+        "ase": "3.30.0",
+        "weights": "MACE-MP-0 2023-12-03 medium"
+      }
+    },
+    {
+      "model_id": "sevennet-0",
+      "model_name": "SevenNet-0",
+      "task": "atomistic.single_point",
+      "ok": true,
+      "wall_s": 5.3,
+      "timing": {
+        "load_s": 5.186,
+        "compute_s": 0.068,
+        "total_s": 5.254
+      },
+      "versions": {
+        "sevenn": "0.13.0",
+        "torch": "2.15.0",
+        "e3nn": "0.6.0",
+        "ase": "3.30.0",
+        "weights": "7net-0"
+      },
+      "sample_output": {
+        "value": -43.22350311279297,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "sevennet-0",
+      "model_name": "SevenNet-0",
+      "task": "atomistic.relax",
+      "ok": true,
+      "wall_s": 0.03,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.026,
+        "total_s": 0.026
+      },
+      "versions": {
+        "sevenn": "0.13.0",
+        "torch": "2.15.0",
+        "e3nn": "0.6.0",
+        "ase": "3.30.0",
+        "weights": "7net-0"
+      },
+      "sample_output": {
+        "value": -43.22350311279297,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "sevennet-0",
+      "model_name": "SevenNet-0",
+      "task": "atomistic.md",
+      "ok": true,
+      "wall_s": 0.34,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.336,
+        "total_s": 0.336
+      },
+      "versions": {
+        "sevenn": "0.13.0",
+        "torch": "2.15.0",
+        "e3nn": "0.6.0",
+        "ase": "3.30.0",
+        "weights": "7net-0"
+      }
+    },
+    {
+      "model_id": "mattersim-v1-1m",
+      "model_name": "MatterSim v1 (1M)",
+      "task": "atomistic.single_point",
+      "ok": true,
+      "wall_s": 4.88,
+      "timing": {
+        "load_s": 4.733,
+        "compute_s": 0.101,
+        "total_s": 4.834
+      },
+      "versions": {
+        "mattersim": "1.2.3",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "weights": "MatterSim-v1.0.0-1M"
+      },
+      "sample_output": {
+        "value": -43.316070556640625,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "mattersim-v1-1m",
+      "model_name": "MatterSim v1 (1M)",
+      "task": "atomistic.relax",
+      "ok": true,
+      "wall_s": 0.03,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.023,
+        "total_s": 0.023
+      },
+      "versions": {
+        "mattersim": "1.2.3",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "weights": "MatterSim-v1.0.0-1M"
+      },
+      "sample_output": {
+        "value": -43.316070556640625,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "mattersim-v1-1m",
+      "model_name": "MatterSim v1 (1M)",
+      "task": "atomistic.md",
+      "ok": true,
+      "wall_s": 0.27,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.268,
+        "total_s": 0.268
+      },
+      "versions": {
+        "mattersim": "1.2.3",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "weights": "MatterSim-v1.0.0-1M"
+      }
+    },
+    {
+      "model_id": "tensornet-matpes-pbe",
+      "model_name": "TensorNet (MatPES-PBE)",
+      "task": "atomistic.single_point",
+      "ok": true,
+      "wall_s": 4.15,
+      "timing": {
+        "load_s": 4.0,
+        "compute_s": 0.098,
+        "total_s": 4.098
+      },
+      "versions": {
+        "matgl": "2.2.1",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "weights": "TensorNet-MatPES-PBE-v2025.1-PES"
+      },
+      "sample_output": {
+        "value": -41.950809478759766,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "tensornet-matpes-pbe",
+      "model_name": "TensorNet (MatPES-PBE)",
+      "task": "atomistic.relax",
+      "ok": true,
+      "wall_s": 0.25,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.25,
+        "total_s": 0.25
+      },
+      "versions": {
+        "matgl": "2.2.1",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "weights": "TensorNet-MatPES-PBE-v2025.1-PES"
+      },
+      "sample_output": {
+        "value": -41.951438903808594,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "tensornet-matpes-pbe",
+      "model_name": "TensorNet (MatPES-PBE)",
+      "task": "atomistic.md",
+      "ok": true,
+      "wall_s": 0.4,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.4,
+        "total_s": 0.4
+      },
+      "versions": {
+        "matgl": "2.2.1",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "weights": "TensorNet-MatPES-PBE-v2025.1-PES"
+      }
+    },
+    {
+      "model_id": "mace-off23-small",
+      "model_name": "MACE-OFF23 (small)",
+      "task": "atomistic.single_point",
+      "ok": true,
+      "wall_s": 0.19,
+      "timing": {
+        "load_s": 0.127,
+        "compute_s": 0.057,
+        "total_s": 0.184
+      },
+      "versions": {
+        "mace-torch": "0.3.17",
+        "torch": "2.15.0",
+        "e3nn": "0.4.4",
+        "ase": "3.30.0",
+        "rdkit": "2026.9.3",
+        "weights": "MACE-OFF23 small"
+      },
+      "sample_output": {
+        "value": -4162.448972643574,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "mace-off23-small",
+      "model_name": "MACE-OFF23 (small)",
+      "task": "atomistic.relax",
+      "ok": true,
+      "wall_s": 0.06,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.057,
+        "total_s": 0.057
+      },
+      "versions": {
+        "mace-torch": "0.3.17",
+        "torch": "2.15.0",
+        "e3nn": "0.4.4",
+        "ase": "3.30.0",
+        "rdkit": "2026.9.3",
+        "weights": "MACE-OFF23 small"
+      },
+      "sample_output": {
+        "value": -4162.449371814878,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "mace-off23-small",
+      "model_name": "MACE-OFF23 (small)",
+      "task": "atomistic.md",
+      "ok": true,
+      "wall_s": 0.14,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.14,
+        "total_s": 0.14
+      },
+      "versions": {
+        "mace-torch": "0.3.17",
+        "torch": "2.15.0",
+        "e3nn": "0.4.4",
+        "ase": "3.30.0",
+        "rdkit": "2026.9.3",
+        "weights": "MACE-OFF23 small"
+      }
+    },
+    {
+      "model_id": "mace-off23-medium",
+      "model_name": "MACE-OFF23 (medium)",
+      "task": "atomistic.single_point",
+      "ok": true,
+      "wall_s": 0.97,
+      "timing": {
+        "load_s": 0.888,
+        "compute_s": 0.082,
+        "total_s": 0.971
+      },
+      "versions": {
+        "mace-torch": "0.3.17",
+        "torch": "2.15.0",
+        "e3nn": "0.4.4",
+        "ase": "3.30.0",
+        "rdkit": "2026.9.3",
+        "weights": "MACE-OFF23 medium"
+      },
+      "sample_output": {
+        "value": -4162.4564276056,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "mace-off23-medium",
+      "model_name": "MACE-OFF23 (medium)",
+      "task": "atomistic.relax",
+      "ok": true,
+      "wall_s": 0.1,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.099,
+        "total_s": 0.099
+      },
+      "versions": {
+        "mace-torch": "0.3.17",
+        "torch": "2.15.0",
+        "e3nn": "0.4.4",
+        "ase": "3.30.0",
+        "rdkit": "2026.9.3",
+        "weights": "MACE-OFF23 medium"
+      },
+      "sample_output": {
+        "value": -4162.456918687441,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "mace-off23-medium",
+      "model_name": "MACE-OFF23 (medium)",
+      "task": "atomistic.md",
+      "ok": true,
+      "wall_s": 0.31,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.309,
+        "total_s": 0.309
+      },
+      "versions": {
+        "mace-torch": "0.3.17",
+        "torch": "2.15.0",
+        "e3nn": "0.4.4",
+        "ase": "3.30.0",
+        "rdkit": "2026.9.3",
+        "weights": "MACE-OFF23 medium"
+      }
+    },
+    {
+      "model_id": "ani-2x",
+      "model_name": "ANI-2x",
+      "task": "atomistic.single_point",
+      "ok": true,
+      "wall_s": 3.25,
+      "timing": {
+        "load_s": 2.287,
+        "compute_s": 0.909,
+        "total_s": 3.196
+      },
+      "versions": {
+        "torchani": "2.16.0",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "weights": "ANI-2x ensemble"
+      },
+      "sample_output": {
+        "value": -4157.595703125,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "ani-2x",
+      "model_name": "ANI-2x",
+      "task": "atomistic.relax",
+      "ok": true,
+      "wall_s": 0.1,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.093,
+        "total_s": 0.093
+      },
+      "versions": {
+        "torchani": "2.16.0",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "weights": "ANI-2x ensemble"
+      },
+      "sample_output": {
+        "value": -4157.60009765625,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "ani-2x",
+      "model_name": "ANI-2x",
+      "task": "atomistic.md",
+      "ok": true,
+      "wall_s": 0.1,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.095,
+        "total_s": 0.095
+      },
+      "versions": {
+        "torchani": "2.16.0",
+        "torch": "2.15.0",
+        "ase": "3.30.0",
+        "weights": "ANI-2x ensemble"
+      }
+    },
+    {
+      "model_id": "gfn2-xtb",
+      "model_name": "GFN2-xTB (tblite)",
+      "task": "atomistic.single_point",
+      "ok": true,
+      "wall_s": 0.6,
+      "timing": {
+        "load_s": 0.102,
+        "compute_s": 0.421,
+        "total_s": 0.524
+      },
+      "versions": {
+        "tblite": "0.8.0",
+        "ase": "3.30.0",
+        "rdkit": "2026.9.3"
+      },
+      "sample_output": {
+        "value": -276.1580454916025,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "gfn2-xtb",
+      "model_name": "GFN2-xTB (tblite)",
+      "task": "atomistic.relax",
+      "ok": true,
+      "wall_s": 0.02,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.016,
+        "total_s": 0.016
+      },
+      "versions": {
+        "tblite": "0.8.0",
+        "ase": "3.30.0",
+        "rdkit": "2026.9.3"
+      },
+      "sample_output": {
+        "value": -276.16509214704234,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "gfn2-xtb",
+      "model_name": "GFN2-xTB (tblite)",
+      "task": "atomistic.md",
+      "ok": true,
+      "wall_s": 0.04,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.034,
+        "total_s": 0.034
+      },
+      "versions": {
+        "tblite": "0.8.0",
+        "ase": "3.30.0",
+        "rdkit": "2026.9.3"
+      }
+    },
+    {
+      "model_id": "gfn1-xtb",
+      "model_name": "GFN1-xTB (tblite)",
+      "task": "atomistic.single_point",
+      "ok": true,
+      "wall_s": 0.01,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.012,
+        "total_s": 0.013
+      },
+      "versions": {
+        "tblite": "0.8.0",
+        "ase": "3.30.0",
+        "rdkit": "2026.9.3"
+      },
+      "sample_output": {
+        "value": -314.1536084771666,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "gfn1-xtb",
+      "model_name": "GFN1-xTB (tblite)",
+      "task": "atomistic.relax",
+      "ok": true,
+      "wall_s": 0.01,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.01,
+        "total_s": 0.01
+      },
+      "versions": {
+        "tblite": "0.8.0",
+        "ase": "3.30.0",
+        "rdkit": "2026.9.3"
+      },
+      "sample_output": {
+        "value": -314.15888277766715,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "pyscf-dft",
+      "model_name": "PySCF (DFT / Hartree-Fock)",
+      "task": "atomistic.single_point",
+      "ok": true,
+      "wall_s": 3.24,
+      "timing": {
+        "load_s": 0.451,
+        "compute_s": 2.712,
+        "total_s": 3.164
+      },
+      "versions": {
+        "pyscf": "2.15.1",
+        "ase": "3.30.0",
+        "rdkit": "2026.9.3"
+      },
+      "sample_output": {
+        "value": -4151.520092148547,
+        "unit": "eV"
+      }
+    },
+    {
+      "model_id": "admet-ai",
+      "model_name": "ADMET-AI",
+      "task": "molecule.admet",
+      "ok": true,
+      "wall_s": 5.8,
+      "timing": {
+        "load_s": 5.568,
+        "compute_s": 0.169,
+        "total_s": 5.737
+      },
+      "versions": {
+        "admet-ai": "2.0.1",
+        "chemprop": "2.3.1",
+        "rdkit": "2026.9.2",
+        "torch": "2.15.0",
+        "weights": "admet-ai 2.0.1 bundled TDC models"
+      }
+    },
+    {
+      "model_id": "admet-ai",
+      "model_name": "ADMET-AI",
+      "task": "molecule.toxicity",
+      "ok": true,
+      "wall_s": 0.16,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.162,
+        "total_s": 0.162
+      },
+      "versions": {
+        "admet-ai": "2.0.1",
+        "chemprop": "2.3.1",
+        "rdkit": "2026.9.2",
+        "torch": "2.15.0",
+        "weights": "admet-ai 2.0.1 bundled TDC models"
+      }
+    },
+    {
+      "model_id": "admet-ai",
+      "model_name": "ADMET-AI",
+      "task": "molecule.solubility",
+      "ok": true,
+      "wall_s": 0.17,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.164,
+        "total_s": 0.164
+      },
+      "versions": {
+        "admet-ai": "2.0.1",
+        "chemprop": "2.3.1",
+        "rdkit": "2026.9.2",
+        "torch": "2.15.0",
+        "weights": "admet-ai 2.0.1 bundled TDC models"
+      },
+      "sample_output": {
+        "value": -1.624,
+        "unit": "log10(mol/L)"
+      }
+    },
+    {
+      "model_id": "esol-delaney",
+      "model_name": "ESOL (Delaney) solubility model",
+      "task": "molecule.solubility",
+      "ok": true,
+      "wall_s": 0.07,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.061,
+        "total_s": 0.064
+      },
+      "versions": {
+        "rdkit": "2026.9.3"
+      },
+      "sample_output": {
+        "value": -1.992,
+        "unit": "log10(mol/L)"
+      }
+    },
+    {
+      "model_id": "rdkit-descriptors",
+      "model_name": "RDKit descriptor suite",
+      "task": "molecule.descriptors",
+      "ok": true,
+      "wall_s": 0.0,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.002,
+        "total_s": 0.002
+      },
+      "versions": {
+        "rdkit": "2026.9.3"
+      }
+    },
+    {
+      "model_id": "rdkit-qed",
+      "model_name": "QED (Quantitative Estimate of Drug-likeness)",
+      "task": "molecule.druglikeness",
+      "ok": true,
+      "wall_s": 0.01,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.005,
+        "total_s": 0.005
+      },
+      "versions": {
+        "rdkit": "2026.9.3"
+      }
+    },
+    {
+      "model_id": "morgan-ecfp",
+      "model_name": "Morgan / ECFP fingerprints",
+      "task": "molecule.embedding",
+      "ok": true,
+      "wall_s": 0.01,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.014,
+        "total_s": 0.014
+      },
+      "versions": {
+        "rdkit": "2026.9.3"
+      }
+    },
+    {
+      "model_id": "morgan-ecfp",
+      "model_name": "Morgan / ECFP fingerprints",
+      "task": "molecule.similarity",
+      "ok": true,
+      "wall_s": 0.0,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.001,
+        "total_s": 0.001
+      },
+      "versions": {
+        "rdkit": "2026.9.3"
+      }
+    },
+    {
+      "model_id": "mmff94",
+      "model_name": "MMFF94 conformer optimisation (RDKit)",
+      "task": "molecule.conformer_optimization",
+      "ok": true,
+      "wall_s": 0.05,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.046,
+        "total_s": 0.046
+      },
+      "versions": {
+        "rdkit": "2026.9.3"
+      }
+    },
+    {
+      "model_id": "uff",
+      "model_name": "UFF conformer optimisation (RDKit)",
+      "task": "molecule.conformer_optimization",
+      "ok": true,
+      "wall_s": 0.01,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.009,
+        "total_s": 0.009
+      },
+      "versions": {
+        "rdkit": "2026.9.3"
+      }
+    },
+    {
+      "model_id": "util-depict",
+      "model_name": "Structure depiction (RDKit)",
+      "task": "util.depict",
+      "ok": true,
+      "wall_s": 0.0,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.001,
+        "total_s": 0.001
+      },
+      "versions": {
+        "rdkit": "2026.9.3"
+      }
+    },
+    {
+      "model_id": "rxnmapper",
+      "model_name": "RXNMapper",
+      "task": "reaction.atom_mapping",
+      "ok": true,
+      "wall_s": 5.68,
+      "timing": {
+        "load_s": 5.594,
+        "compute_s": 0.039,
+        "total_s": 5.633
+      },
+      "versions": {
+        "rxnmapper": "0.5.0",
+        "transformers": "5.27.0",
+        "torch": "2.15.0",
+        "rdkit": "2026.9.3",
+        "weights": "rxnmapper bundled ALBERT checkpoint"
+      }
+    },
+    {
+      "model_id": "molecular-transformer",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "Not executed by ChemistryAI here. The released implementation pins an old OpenNMT-py/PyTorch stack and its trained checkpoints are hosted outside this deployment's allowed network; reproducing it needs a dedicated container. The IBM RXN for Chemistry web service offers the same capability behind an API key."
+    },
+    {
+      "model_id": "aizynthfinder",
+      "status": "partial",
+      "skipped": true,
+      "reason": "The package installs from PyPI, but its expansion-policy models and stock files are hosted on figshare/Zenodo, which this deployment's egress policy blocks, so no route can be planned here. The adapter is not wired up; with the model files present locally the integration is a thin wrapper over aizynthfinder.aizynthfinder.AiZynthFinder."
+    },
+    {
+      "model_id": "rxn-yields-bert",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "Not executed here. The package is not published on PyPI under a maintained name and its checkpoints are distributed from the repository and external hosts that this deployment cannot reach."
+    },
+    {
+      "model_id": "askcos",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "Not executed here. ASKCOS is distributed as a multi-container deployment with large model bundles; it needs its own host. It is listed so that the condition-prediction and route-planning tasks in the registry have a credible, citable execution pathway."
+    },
+    {
+      "model_id": "chemprop",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "Installed in this deployment as a dependency of ADMET-AI, but Chemprop itself ships no general-purpose pretrained weights: it is a training framework. ChemistryAI therefore lists it as a catalog entry and runs the ADMET-AI checkpoints that were trained with it."
+    },
+    {
+      "model_id": "m3gnet-mp-2021",
+      "status": "partial",
+      "skipped": true,
+      "reason": "The adapter is implemented and the weights are downloaded into weights/matgl/, but this checkpoint is serialised for the DGL backend, and DGL publishes no Linux wheel on PyPI while its own wheel index (data.dgl.ai) is blocked by this deployment's egress policy. It therefore cannot be executed here. On a machine with DGL installed, flipping status to 'working' is the only change needed. The TensorNet-MatPES entry is the MatGL model that does run here."
+    },
+    {
+      "model_id": "megnet-mp-eform",
+      "status": "partial",
+      "skipped": true,
+      "reason": "Adapter implemented (adapters.atomistic:MatGLPropertyAdapter) and weights downloaded to weights/matgl/, but the checkpoint is DGL-serialised and DGL cannot be installed here, so the task is not executable in this deployment."
+    },
+    {
+      "model_id": "alignn",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "The package installs from PyPI, but the pretrained property models are downloaded from figshare, which this deployment's egress policy blocks, so nothing can be executed here. With network access the integration is a single adapter over alignn.pretrained."
+    },
+    {
+      "model_id": "cgcnn",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "Research code with a pinned legacy PyTorch stack and no PyPI distribution; models are trained per property by the user. Listed for provenance and comparison context rather than execution."
+    },
+    {
+      "model_id": "orb-v3",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "The orb-models package installs from PyPI, but the checkpoints are served from an Orbital Materials S3 bucket that this deployment's egress policy blocks. With network access, this slots into the same ASECalculatorAdapter pattern as MACE and SevenNet."
+    },
+    {
+      "model_id": "uma-fairchem",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "fairchem-core installs from PyPI, but UMA checkpoints are gated on Hugging Face (you must accept terms and authenticate), and huggingface.co is not reachable from this deployment. On a machine with a Hugging Face token this is a straightforward ASE-calculator integration."
+    },
+    {
+      "model_id": "eqv2-omat24",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "Checkpoints are distributed through Hugging Face, which is unreachable from this deployment."
+    },
+    {
+      "model_id": "moftransformer",
+      "status": "partial",
+      "skipped": true,
+      "reason": "The package installs from PyPI, but pretrained and fine-tuned checkpoints are downloaded from figshare, which this deployment's egress policy blocks, so no MOF property can be predicted here. The registry keeps the entry because MOF gas adsorption is a core target application and the metadata, inputs and execution pathway are real."
+    },
+    {
+      "model_id": "zeopp",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "Zeo++ is a C++ program distributed as a source tarball from its own site rather than through PyPI, and that host is not reachable from this deployment, so it is not built here. It is in the registry because porous-material screening starts with these descriptors and the task needs a credible, citable pathway."
+    },
+    {
+      "model_id": "raspa2",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "Not built here: RASPA2 is a compiled simulation code and a meaningful GCMC isotherm point takes far longer than an interactive web request. It is the recommended validation pathway for any adsorption prediction made by a learned model in this registry."
+    },
+    {
+      "model_id": "gemnet-oc-oc20",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "Checkpoints are hosted on infrastructure unreachable from this deployment; GPU inference is expected."
+    },
+    {
+      "model_id": "uni-mol",
+      "status": "catalog-only",
+      "skipped": true,
+      "reason": "unimol-tools installs from PyPI, but the pretrained weights are downloaded from hosts this deployment cannot reach. Nothing is executed here."
+    }
+  ]
+}

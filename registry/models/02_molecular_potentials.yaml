@@ -1,0 +1,313 @@
+# Potentials and quantum methods for molecules.
+---
+id: mace-off23-small
+name: MACE-OFF23 (small)
+version: "MACE-OFF23 small (mace-torch 0.3.17)"
+category: Molecular simulation
+tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+description: >-
+  Transferable short-range machine-learning force field for neutral organic molecules,
+  trained on the SPICE dataset at the wB97M-D3(BJ)/def2-TZVPPD level. Intended as a drop-in
+  replacement for classical force fields in organic and biomolecular simulation.
+status: working
+status_detail: "Runs on CPU; checkpoint downloaded once and cached in ~/.cache/mace."
+paper:
+  title: "MACE-OFF: Short-Range Transferable Machine Learning Force Fields for Organic Molecules"
+  authors: "David Peter Kovacs, J. Harry Moore, Nicholas J. Browning, Ilyes Batatia, Joshua T. Horton, Yixuan Pu, et al."
+  institutions: "University of Cambridge and collaborators"
+  venue: "Journal of the American Chemical Society"
+  year: 2025
+  doi: "10.1021/jacs.4c07099"
+  url: "https://pubs.acs.org/doi/10.1021/jacs.4c07099"
+  preprint: "https://arxiv.org/abs/2312.15211"
+code:
+  repo: "https://github.com/ACEsuit/mace"
+  package: "mace-torch"
+license:
+  spdx: "MIT (code); model weights under the MACE-OFF release terms"
+  source: "PyPI classifier for mace-torch; weights distributed by the MACE project"
+  notes: "MACE-OFF checkpoints have historically been released under an academic-use licence; verify the current terms on the release page before commercial use."
+inputs: [SMILES, XYZ, PDB, "ASE Atoms"]
+outputs: ["energy (eV)", "forces (eV/A)"]
+domain: [organic molecules, drug-like molecules, biomolecular systems]
+elements: "H, C, N, O, F, P, S, Cl, Br, I"
+hardware:
+  minimum: "CPU, ~2 GB RAM"
+  recommended: "GPU for MD"
+  verified_here: "CPU only"
+dependencies:
+  python: ">=3.11"
+  key: [torch, e3nn, ase, rdkit]
+  isolated_env: mace
+weights:
+  pretrained: true
+  bundled_with_package: false
+  variants: ["small", "medium", "large"]
+  training_data: "SPICE (wB97M-D3(BJ)/def2-TZVPPD) plus additional organic data, per the paper"
+benchmarks: []
+limitations:
+  - "Short-range model: no explicit long-range electrostatics, so condensed-phase polar systems need care."
+  - "Neutral, closed-shell organic molecules only; charged species and metals are out of scope."
+  - "Energies are on the wB97M-D3(BJ) scale and not comparable with MPtrj-trained potentials."
+  - "ChemistryAI records no independently verified benchmark number for this checkpoint."
+execution:
+  adapter: "adapters.atomistic:MACEOFFAdapter"
+  env: mace
+  tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+  config: {variant: small, weights: "MACE-OFF23 small", max_md_steps: 300}
+install:
+  command: "uv pip install mace-torch rdkit"
+keywords: [mace-off, organic force field, spice, molecular dynamics, drug-like]
+metadata_sources:
+  - "https://arxiv.org/abs/2312.15211"
+  - "https://pubs.acs.org/doi/10.1021/jacs.4c07099"
+  - "https://github.com/ACEsuit/mace"
+comparison_group: {potential_family: mlip, reference_dft: "wB97M-D3(BJ)/def2-TZVPPD (SPICE)"}
+---
+id: mace-off23-medium
+name: MACE-OFF23 (medium)
+version: "MACE-OFF23 medium (mace-torch 0.3.17)"
+category: Molecular simulation
+tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+description: >-
+  Larger MACE-OFF23 checkpoint: same training data and chemistry scope as the small model,
+  more parameters, slower but generally more accurate. Useful as an accuracy/cost comparison
+  against the small model on identical inputs.
+status: working
+paper:
+  title: "MACE-OFF: Short-Range Transferable Machine Learning Force Fields for Organic Molecules"
+  authors: "David Peter Kovacs, J. Harry Moore, Nicholas J. Browning, Ilyes Batatia, et al."
+  institutions: "University of Cambridge and collaborators"
+  venue: "Journal of the American Chemical Society"
+  year: 2025
+  doi: "10.1021/jacs.4c07099"
+  url: "https://pubs.acs.org/doi/10.1021/jacs.4c07099"
+code: {repo: "https://github.com/ACEsuit/mace", package: "mace-torch"}
+license:
+  spdx: "MIT (code); model weights under the MACE-OFF release terms"
+  source: "PyPI classifier for mace-torch"
+inputs: [SMILES, XYZ, PDB]
+outputs: ["energy (eV)", "forces (eV/A)"]
+domain: [organic molecules, drug-like molecules]
+elements: "H, C, N, O, F, P, S, Cl, Br, I"
+hardware: {minimum: "CPU, ~3 GB RAM", recommended: "GPU", verified_here: "CPU only"}
+dependencies: {python: ">=3.11", key: [torch, e3nn, ase, rdkit], isolated_env: mace}
+weights: {pretrained: true, bundled_with_package: false, training_data: "SPICE and additional organic data"}
+benchmarks: []
+limitations:
+  - "Same scope limits as MACE-OFF23 small, at higher cost per evaluation."
+  - "No independently verified benchmark recorded here."
+execution:
+  adapter: "adapters.atomistic:MACEOFFAdapter"
+  env: mace
+  tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+  config: {variant: medium, weights: "MACE-OFF23 medium", max_md_steps: 200}
+install: {command: "uv pip install mace-torch rdkit"}
+keywords: [mace-off, organic force field, spice, accuracy comparison]
+metadata_sources: ["https://arxiv.org/abs/2312.15211", "https://github.com/ACEsuit/mace"]
+comparison_group: {potential_family: mlip, reference_dft: "wB97M-D3(BJ)/def2-TZVPPD (SPICE)"}
+---
+id: ani-2x
+name: ANI-2x
+version: "ANI-2x (torchani 2.16.0)"
+category: Molecular simulation
+tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+description: >-
+  Ensemble neural-network potential in the ANI family, using atomic environment vectors and
+  per-element networks, extended beyond CHNO to sulfur and halogens. Trained to wB97X/6-31G(d)
+  energies and forces for neutral organic molecules.
+status: working
+status_detail: "Runs on CPU; TorchANI downloads the ANI-2x parameter files on first use."
+paper:
+  title: "Extending the Applicability of the ANI Deep Learning Molecular Potential to Sulfur and Halogens"
+  authors: "Christian Devereux, Justin S. Smith, Kate K. Davis, Kipton Barros, Roman Zubatyuk, Olexandr Isayev, Adrian E. Roitberg"
+  institutions: "University of Florida; Los Alamos National Laboratory; Carnegie Mellon University / UNC"
+  venue: "Journal of Chemical Theory and Computation 16, 4192-4202"
+  year: 2020
+  doi: "10.1021/acs.jctc.0c00121"
+  url: "https://pubs.acs.org/doi/10.1021/acs.jctc.0c00121"
+code:
+  repo: "https://github.com/aiqm/torchani"
+  package: "torchani"
+  docs: "https://aiqm.github.io/torchani/"
+license:
+  spdx: "MIT"
+  source: "PyPI metadata for torchani 2.16.0"
+inputs: [SMILES, XYZ, PDB]
+outputs: ["energy (eV)", "forces (eV/A)", "ensemble energy standard deviation (available in TorchANI)"]
+domain: [organic molecules, conformers, reaction profiles of neutral species]
+elements: "H, C, N, O, F, S, Cl"
+hardware: {minimum: "CPU, ~1 GB RAM", recommended: "GPU for MD", verified_here: "CPU only"}
+dependencies: {python: ">=3.11", key: [torch, ase], isolated_env: ani}
+weights:
+  pretrained: true
+  bundled_with_package: false
+  download: "Downloaded by TorchANI on first use (~52 MB)"
+  training_data: "ANI-2x dataset, ~8.9M conformers at wB97X/6-31G(d) (per the paper)"
+benchmarks: []
+limitations:
+  - "Neutral, closed-shell molecules only: no charges, no radicals, no metals."
+  - "Energies are on the wB97X/6-31G(d) scale; a small basis set with known deficiencies."
+  - "No long-range electrostatics or dispersion (ANI-2x is short-range)."
+  - "No independently verified benchmark recorded here; see the paper for its own evaluation."
+execution:
+  adapter: "adapters.atomistic:ANIAdapter"
+  env: ani
+  tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+  config: {weights: "ANI-2x ensemble", max_md_steps: 500}
+install: {command: "uv pip install torchani ase"}
+keywords: [ani, ani-2x, torchani, neural network potential, organic, conformer]
+metadata_sources:
+  - "https://pubs.acs.org/doi/10.1021/acs.jctc.0c00121"
+  - "https://github.com/aiqm/torchani"
+  - "https://pypi.org/pypi/torchani/json (accessed 2026-12-09)"
+comparison_group: {potential_family: mlip, reference_dft: "wB97X/6-31G(d)"}
+---
+id: gfn2-xtb
+name: GFN2-xTB (tblite)
+version: "tblite 0.8.0"
+category: Molecular simulation
+tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+description: >-
+  Semi-empirical self-consistent tight-binding quantum chemical method with multipole
+  electrostatics and density-dependent dispersion, parameterised across the periodic table.
+  Not a machine-learned model: a physics-based method that serves as a cheap quantum reference
+  and a sanity check on ML potentials.
+status: working
+status_detail: "Runs on CPU through the tblite ASE interface; supports charges and open-shell multiplicities."
+paper:
+  title: "GFN2-xTB - An Accurate and Broadly Parametrized Self-Consistent Tight-Binding Quantum Chemical Method with Multipole Electrostatics and Density-Dependent Dispersion Contributions"
+  authors: "Christoph Bannwarth, Sebastian Ehlert, Stefan Grimme"
+  institutions: "University of Bonn, Mulliken Center for Theoretical Chemistry"
+  venue: "Journal of Chemical Theory and Computation 15, 1652-1671"
+  year: 2019
+  doi: "10.1021/acs.jctc.8b01176"
+  url: "https://pubs.acs.org/doi/10.1021/acs.jctc.8b01176"
+code:
+  repo: "https://github.com/tblite/tblite"
+  package: "tblite"
+  docs: "https://tblite.readthedocs.io/"
+license:
+  spdx: "LGPL-3.0-or-later"
+  source: "PyPI metadata for tblite 0.8.0"
+inputs: [SMILES, XYZ, PDB]
+outputs: ["energy (eV)", "forces (eV/A)", "partial charges and orbital data (via tblite API)"]
+domain: [organic molecules, main-group chemistry, transition-metal complexes (with caution)]
+elements: "Z = 1-86"
+hardware: {minimum: "CPU; scales as O(N^3) in the SCC step", recommended: "CPU with several cores", verified_here: "CPU, molecules up to ~200 atoms"}
+dependencies: {python: ">=3.7", key: [tblite, ase, numpy], isolated_env: chem}
+weights:
+  pretrained: false
+  bundled_with_package: true
+  note: "Parameter files ship with tblite; this is a parameterised physical method, not trained weights."
+benchmarks: []
+limitations:
+  - "Semi-empirical accuracy: good for geometries and conformer ranking, unreliable for reaction barriers and thermochemistry at chemical accuracy."
+  - "Absolute energies are on the GFN2-xTB scale and are not comparable with DFT or ML potentials."
+  - "This integration runs molecules only, although tblite itself supports periodic systems."
+execution:
+  adapter: "adapters.atomistic:XTBAdapter"
+  env: chem
+  tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+  config: {method: "GFN2-xTB", supports_charge: true, max_md_steps: 500}
+install: {command: "uv pip install tblite ase rdkit"}
+keywords: [xtb, gfn2, semi-empirical, tight binding, quantum chemistry, grimme, reference]
+metadata_sources:
+  - "https://pubs.acs.org/doi/10.1021/acs.jctc.8b01176"
+  - "https://github.com/tblite/tblite"
+  - "https://pypi.org/pypi/tblite/json (accessed 2026-12-09)"
+comparison_group: {potential_family: semi-empirical, reference_dft: "GFN2-xTB parameterisation"}
+---
+id: gfn1-xtb
+name: GFN1-xTB (tblite)
+version: "tblite 0.8.0"
+category: Molecular simulation
+tasks: [atomistic.single_point, atomistic.relax]
+description: >-
+  First-generation GFN tight-binding Hamiltonian: faster and more robust than GFN2 for some
+  metal-containing and strained systems, with a simpler electrostatic model. Useful as a second
+  semi-empirical opinion alongside GFN2-xTB.
+status: working
+paper:
+  title: "A Robust and Accurate Tight-Binding Quantum Chemical Method for Structures, Vibrational Frequencies, and Noncovalent Interactions of Large Molecular Systems Parametrized for All spd-Block Elements (Z = 1-86)"
+  authors: "Stefan Grimme, Christoph Bannwarth, Philip Shushkov"
+  institutions: "University of Bonn, Mulliken Center for Theoretical Chemistry"
+  venue: "Journal of Chemical Theory and Computation 13, 1989-2009"
+  year: 2017
+  doi: "10.1021/acs.jctc.7b00118"
+  url: "https://pubs.acs.org/doi/10.1021/acs.jctc.7b00118"
+code: {repo: "https://github.com/tblite/tblite", package: "tblite"}
+license: {spdx: "LGPL-3.0-or-later", source: "PyPI metadata for tblite 0.8.0"}
+inputs: [SMILES, XYZ, PDB]
+outputs: ["energy (eV)", "forces (eV/A)"]
+domain: [organic molecules, main-group and transition-metal complexes]
+elements: "Z = 1-86"
+hardware: {minimum: "CPU", recommended: "CPU", verified_here: "CPU"}
+dependencies: {python: ">=3.7", key: [tblite, ase], isolated_env: chem}
+weights: {pretrained: false, bundled_with_package: true, note: "Parameter files ship with tblite."}
+benchmarks: []
+limitations:
+  - "Older parameterisation than GFN2-xTB; generally less accurate for noncovalent interactions."
+  - "Energies are not comparable with GFN2-xTB or with any other method."
+execution:
+  adapter: "adapters.atomistic:XTBAdapter"
+  env: chem
+  tasks: [atomistic.single_point, atomistic.relax]
+  config: {method: "GFN1-xTB", supports_charge: true}
+install: {command: "uv pip install tblite ase rdkit"}
+keywords: [xtb, gfn1, semi-empirical, tight binding, grimme]
+metadata_sources: ["https://pubs.acs.org/doi/10.1021/acs.jctc.7b00118", "https://github.com/tblite/tblite"]
+comparison_group: {potential_family: semi-empirical, reference_dft: "GFN1-xTB parameterisation"}
+---
+id: pyscf-dft
+name: PySCF (DFT / Hartree-Fock)
+version: "pyscf 2.15.x"
+category: Molecular simulation
+tasks: [atomistic.single_point]
+description: >-
+  Full ab initio quantum chemistry: Hartree-Fock and Kohn-Sham DFT single-point energies,
+  analytic gradients and HOMO-LUMO gaps for small molecules. Included so that ML potential
+  predictions can be checked against an actual first-principles calculation inside the platform,
+  rather than against another model.
+status: working
+status_detail: "Runs on CPU. Capped at 25 atoms and 260 basis functions in this deployment."
+paper:
+  title: "Recent developments in the PySCF program package"
+  authors: "Qiming Sun, Xing Zhang, Samragni Banerjee, Peng Bao, Marc Barbry, Nick S. Blunt, et al."
+  institutions: "Caltech, AxiomQuant, and the PySCF developer community"
+  venue: "Journal of Chemical Physics 153, 024109"
+  year: 2020
+  doi: "10.1063/5.0006074"
+  url: "https://pubs.aip.org/aip/jcp/article/153/2/024109/1061482"
+code:
+  repo: "https://github.com/pyscf/pyscf"
+  package: "pyscf"
+  docs: "https://pyscf.org/"
+license: {spdx: "Apache-2.0", source: "PyPI metadata for pyscf 2.15.1"}
+inputs: [SMILES, XYZ, PDB]
+outputs: ["total electronic energy (eV and Hartree)", "forces (eV/A)", "HOMO-LUMO gap (eV)"]
+domain: [small molecules, quantum chemistry reference]
+elements: "Any element with a basis set available in PySCF"
+hardware:
+  minimum: "CPU; cost scales steeply with basis-set size"
+  recommended: "Many-core CPU or GPU-accelerated build for anything beyond ~30 atoms"
+  verified_here: "CPU; methanol at PBE0/def2-SVP takes a few seconds"
+dependencies: {python: ">=3.9", key: [pyscf, numpy, ase, rdkit], isolated_env: pyscf}
+weights: {pretrained: false, bundled_with_package: true, note: "No learned parameters: this is a first-principles solver."}
+benchmarks: []
+limitations:
+  - "Hard size limit in this deployment (25 atoms, 260 basis functions) to keep CPU runs interactive."
+  - "Gas-phase, no solvent model, no dispersion correction unless the chosen functional includes one."
+  - "Absolute energies depend on method and basis and are only comparable like-for-like."
+execution:
+  adapter: "adapters.quantum:PySCFAdapter"
+  env: pyscf
+  tasks: [atomistic.single_point]
+  config: {xc: "pbe0", basis: "def2-svp"}
+install: {command: "uv pip install pyscf ase rdkit"}
+keywords: [pyscf, dft, hartree-fock, quantum chemistry, ab initio, reference, homo lumo]
+metadata_sources:
+  - "https://pubs.aip.org/aip/jcp/article/153/2/024109/1061482"
+  - "https://github.com/pyscf/pyscf"
+  - "https://pypi.org/pypi/pyscf/json (accessed 2026-12-09)"
+comparison_group: {potential_family: ab-initio, reference_dft: "user-selected functional/basis"}

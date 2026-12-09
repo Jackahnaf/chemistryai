@@ -1,0 +1,345 @@
+# Molecular property, ADMET and representation models.
+---
+id: admet-ai
+name: ADMET-AI
+version: "2.0.1"
+category: Molecular and chemical properties
+tasks: [molecule.admet, molecule.toxicity, molecule.solubility]
+description: >-
+  A Chemprop-RDKit multi-task graph neural network platform trained on the Therapeutics Data
+  Commons ADMET datasets. Returns ~41 absorption, distribution, metabolism, excretion and
+  toxicity endpoints per molecule, plus the percentile of each value among approved DrugBank drugs.
+status: working
+status_detail: "Runs on CPU; model weights ship in the admet-ai package. A single molecule takes well under a second."
+paper:
+  title: "ADMET-AI: a machine learning ADMET platform for evaluation of large-scale chemical libraries"
+  authors: "Kyle Swanson, Parker Walther, Jeremy Leitz, Souhrid Mukherjee, Joseph C. Wu, Rabindra V. Shivnaraine, James Zou"
+  institutions: "Stanford University; Greenstone Biosciences; Carleton College"
+  venue: "Bioinformatics 40(7), btae416"
+  year: 2024
+  doi: "10.1093/bioinformatics/btae416"
+  url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11226862"
+code:
+  repo: "https://github.com/swansonk14/admet_ai"
+  package: "admet-ai"
+  web: "https://admet.ai.greenstonebio.com/"
+license: {spdx: "MIT", source: "PyPI metadata for admet-ai 2.0.1"}
+inputs: [SMILES]
+outputs: ["regression endpoints in their own units", "classification endpoint probabilities", "DrugBank-approved percentiles", "RDKit physicochemical descriptors"]
+domain: [drug-like small molecules, pharmacokinetics, toxicology]
+elements: "Organic drug-like chemistry (implicitly, via the training sets)"
+hardware: {minimum: "CPU, ~2 GB RAM", recommended: "CPU is sufficient", verified_here: "CPU; ~0.3 s per molecule after load"}
+dependencies: {python: ">=3.11", key: [chemprop, rdkit, torch], isolated_env: admet}
+weights:
+  pretrained: true
+  bundled_with_package: true
+  training_data: "Therapeutics Data Commons (TDC v0.4.1): 41 ADMET datasets (10 regression, 31 classification); DrugBank v5.1.10 (2,579 approved drugs) as the percentile reference"
+benchmarks:
+  - metric: "TDC ADMET Leaderboard average rank"
+    value: "highest average rank (no numeric value given by the authors)"
+    dataset: "TDC ADMET Benchmark Group (22 datasets: 9 regression, 13 classification)"
+    evidence: paper-reported
+    source: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11226862"
+    note: "The paper states ADMET-AI has the highest average rank on the leaderboard at the time of publication; it reports no single numeric rank."
+  - metric: "Single-task performance summary"
+    value: "R2 > 0.6 on 5 of 10 regression datasets; AUROC > 0.85 on 20 of 31 classification datasets"
+    dataset: "TDC ADMET datasets"
+    evidence: paper-reported
+    source: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11226862"
+limitations:
+  - "Trained on TDC datasets dominated by drug-like molecules; predictions outside that chemical space are unreliable."
+  - "Classification outputs are model scores, not calibrated probabilities of a clinical outcome."
+  - "Several TDC endpoints have small, noisy or assay-specific training sets; a prediction is not a regulatory toxicology assessment."
+  - "Different endpoints have very different reliability; check the per-dataset metrics in the paper before trusting one."
+execution:
+  adapter: "adapters.molecular:ADMETAIAdapter"
+  env: admet
+  tasks: [molecule.admet, molecule.toxicity, molecule.solubility]
+  config: {weights: "admet-ai 2.0.1 bundled TDC models"}
+install: {command: "uv pip install admet-ai"}
+keywords: [admet, toxicity, herg, ames, cyp, solubility, bioavailability, clearance, tdc, drug discovery]
+metadata_sources:
+  - "https://pmc.ncbi.nlm.nih.gov/articles/PMC11226862"
+  - "https://github.com/swansonk14/admet_ai"
+  - "https://pypi.org/pypi/admet-ai/json (accessed 2026-12-09)"
+comparison_group: {solubility_definition: "AqSolDB curated aqueous solubility, log10(mol/L)"}
+---
+id: esol-delaney
+name: ESOL (Delaney) solubility model
+version: "ChemistryAI re-implementation with RDKit descriptors"
+category: Molecular and chemical properties
+tasks: [molecule.solubility]
+description: >-
+  The classic four-descriptor linear solubility equation of Delaney (2004):
+  logS = 0.16 - 0.63*clogP - 0.0062*MW + 0.066*RB - 0.74*AP. Transparent, instant and a useful
+  baseline against which to judge a neural ADMET model.
+status: working
+status_detail: >-
+  Working, with one documented deviation: the original used Daylight clogP, this
+  implementation substitutes RDKit's Crippen logP, so values differ from published ESOL numbers.
+  Every result carries that warning.
+paper:
+  title: "ESOL: Estimating Aqueous Solubility Directly from Molecular Structure"
+  authors: "John S. Delaney"
+  institutions: "Syngenta, Jealott's Hill International Research Centre"
+  venue: "Journal of Chemical Information and Computer Sciences 44(3), 1000-1005"
+  year: 2004
+  doi: "10.1021/ci034243x"
+  url: "https://pubs.acs.org/doi/10.1021/ci034243x"
+code:
+  repo: "https://github.com/rdkit/rdkit (descriptors); equation implemented in adapters/molecular.py"
+  package: "rdkit"
+  note: "The equation is from the paper; ChemistryAI implements it rather than wrapping a released artefact."
+license: {spdx: "BSD-3-Clause (RDKit); equation from the published paper", source: "PyPI metadata for rdkit"}
+inputs: [SMILES]
+outputs: ["log S (log10 mol/L)", "solubility (mg/L)", "the four descriptor terms"]
+domain: [small organic molecules, agrochemicals, drug-like molecules]
+elements: "Organic chemistry covered by RDKit Crippen parameters"
+hardware: {minimum: "CPU, negligible", recommended: "CPU", verified_here: "CPU, <10 ms"}
+dependencies: {python: ">=3.11", key: [rdkit], isolated_env: chem}
+weights: {pretrained: false, bundled_with_package: true, note: "Four published regression coefficients; no learned weights file.", training_data: "Delaney's 2,874-compound 'small' set plus larger sets described in the paper"}
+benchmarks:
+  - metric: "Model form"
+    value: "logS = 0.16 - 0.63*clogP - 0.0062*MW + 0.066*RB - 0.74*AP"
+    dataset: "Delaney 2004 training sets"
+    evidence: paper-reported
+    source: "https://pubs.acs.org/doi/10.1021/ci034243x"
+    note: "ChemistryAI has not reproduced the paper's error statistics; no accuracy number is asserted here."
+limitations:
+  - "Crippen logP is substituted for Daylight clogP, so results deviate from published ESOL values."
+  - "A 2004 linear model: expect errors around 1 log unit or more, worse for salts, ionisable and very hydrophobic compounds."
+  - "Ignores solid-state effects (crystal packing, polymorphism) that dominate real solubility."
+execution:
+  adapter: "adapters.molecular:ESOLAdapter"
+  env: chem
+  tasks: [molecule.solubility]
+  config: {}
+install: {command: "uv pip install rdkit"}
+keywords: [esol, solubility, delaney, logs, baseline, linear model, aqueous]
+metadata_sources: ["https://pubs.acs.org/doi/10.1021/ci034243x", "https://www.rdkit.org/"]
+comparison_group: {solubility_definition: "Delaney intrinsic aqueous solubility, log10(mol/L)"}
+---
+id: rdkit-descriptors
+name: RDKit descriptor suite
+version: "rdkit 2026.09.3"
+category: Molecular and chemical properties
+tasks: [molecule.descriptors]
+description: >-
+  Deterministic cheminformatics descriptors computed from the molecular graph: molecular weight,
+  Crippen logP and molar refractivity, TPSA, hydrogen-bond donors and acceptors, rotatable bonds,
+  ring counts, fraction sp3, formal charge and Lipinski rule-of-five violations.
+status: working
+paper:
+  title: "RDKit: Open-source cheminformatics"
+  authors: "Greg Landrum and the RDKit contributors"
+  institutions: "RDKit open-source project"
+  venue: "Software (no single canonical paper); Crippen logP from Wildman & Crippen, J. Chem. Inf. Comput. Sci. 39, 868 (1999)"
+  year: 2026
+  url: "https://www.rdkit.org/"
+  doi: "10.1021/ci990307l (Wildman & Crippen logP/MR method)"
+code: {repo: "https://github.com/rdkit/rdkit", package: "rdkit", docs: "https://www.rdkit.org/docs/"}
+license: {spdx: "BSD-3-Clause", source: "PyPI metadata for rdkit 2026.9.3"}
+inputs: [SMILES]
+outputs: ["physicochemical descriptors with units", "molecular formula", "canonical SMILES", "SVG depiction"]
+domain: [any organic molecule parseable by RDKit]
+elements: "Organic chemistry; Crippen parameters cover common main-group elements"
+hardware: {minimum: "CPU, negligible", recommended: "CPU", verified_here: "CPU, <10 ms"}
+dependencies: {python: ">=3.11", key: [rdkit], isolated_env: chem}
+weights: {pretrained: false, bundled_with_package: true, note: "Rule- and parameter-based, fully deterministic."}
+benchmarks: []
+limitations:
+  - "Crippen logP is an additive estimate, not an experimental partition coefficient."
+  - "Descriptors are 2D: they say nothing about conformation or solid state."
+execution:
+  adapter: "adapters.molecular:RDKitDescriptorsAdapter"
+  env: chem
+  tasks: [molecule.descriptors]
+  config: {}
+install: {command: "uv pip install rdkit"}
+keywords: [rdkit, descriptors, logp, tpsa, lipinski, molecular weight, physicochemical]
+metadata_sources: ["https://www.rdkit.org/", "https://pypi.org/pypi/rdkit/json (accessed 2026-12-09)"]
+---
+id: rdkit-qed
+name: QED (Quantitative Estimate of Drug-likeness)
+version: "rdkit 2026.09.3 implementation"
+category: Molecular and chemical properties
+tasks: [molecule.druglikeness]
+description: >-
+  Desirability-function score combining eight physicochemical properties into a single
+  drug-likeness value between 0 and 1, as published by Bickerton et al.
+status: working
+paper:
+  title: "Quantifying the chemical beauty of drugs"
+  authors: "G. Richard Bickerton, Gaia V. Paolini, Jeremy Besnard, Sorel Muresan, Andrew L. Hopkins"
+  institutions: "University of Dundee; Pfizer; AstraZeneca"
+  venue: "Nature Chemistry 4, 90-98"
+  year: 2012
+  doi: "10.1038/nchem.1243"
+  url: "https://www.nature.com/articles/nchem.1243"
+code: {repo: "https://github.com/rdkit/rdkit", package: "rdkit"}
+license: {spdx: "BSD-3-Clause", source: "PyPI metadata for rdkit"}
+inputs: [SMILES]
+outputs: ["QED score (0-1)", "the eight underlying property values"]
+domain: [drug discovery, compound triage]
+elements: "Organic drug-like chemistry"
+hardware: {minimum: "CPU, negligible", recommended: "CPU", verified_here: "CPU"}
+dependencies: {python: ">=3.11", key: [rdkit], isolated_env: chem}
+weights: {pretrained: false, bundled_with_package: true, note: "Published desirability functions fitted to marketed oral drugs."}
+benchmarks: []
+limitations:
+  - "QED measures resemblance to marketed oral drugs, not efficacy, safety or synthesisability."
+  - "Biased against legitimate chemotypes outside oral small-molecule space (peptides, PROTACs, covalent binders)."
+execution:
+  adapter: "adapters.molecular:QEDAdapter"
+  env: chem
+  tasks: [molecule.druglikeness]
+  config: {}
+install: {command: "uv pip install rdkit"}
+keywords: [qed, drug-likeness, bickerton, triage, desirability]
+metadata_sources: ["https://www.nature.com/articles/nchem.1243", "https://www.rdkit.org/docs/"]
+---
+id: morgan-ecfp
+name: Morgan / ECFP fingerprints
+version: "rdkit 2026.09.3 (rdFingerprintGenerator)"
+category: Molecular and chemical properties
+tasks: [molecule.embedding, molecule.similarity]
+description: >-
+  Circular topological fingerprints (the RDKit Morgan implementation of ECFP) used as molecular
+  representations for similarity search, clustering and as input features to downstream models.
+status: working
+paper:
+  title: "Extended-Connectivity Fingerprints"
+  authors: "David Rogers, Mathew Hahn"
+  institutions: "Accelrys"
+  venue: "Journal of Chemical Information and Modeling 50(5), 742-754"
+  year: 2010
+  doi: "10.1021/ci100050t"
+  url: "https://pubs.acs.org/doi/10.1021/ci100050t"
+  note: "Morgan's original algorithm: H. L. Morgan, J. Chem. Doc. 5, 107 (1965)."
+code: {repo: "https://github.com/rdkit/rdkit", package: "rdkit"}
+license: {spdx: "BSD-3-Clause", source: "PyPI metadata for rdkit"}
+inputs: [SMILES]
+outputs: ["bit vector (length 512-4096)", "set bit indices", "Tanimoto similarity"]
+domain: [any organic molecule, virtual screening, clustering]
+elements: "Topology-based: element-agnostic"
+hardware: {minimum: "CPU, negligible", recommended: "CPU", verified_here: "CPU"}
+dependencies: {python: ">=3.11", key: [rdkit], isolated_env: chem}
+weights: {pretrained: false, bundled_with_package: true, note: "Hash-based algorithm, no learned parameters."}
+benchmarks: []
+limitations:
+  - "Fingerprint bits are hashed, so collisions occur and individual bits are not interpretable without bit-info tracking."
+  - "Tanimoto similarity on ECFP correlates only loosely with biological similarity."
+  - "Embeddings from different fingerprint settings or different models are not comparable."
+execution:
+  adapter: "adapters.molecular:MorganFPAdapter"
+  env: chem
+  tasks: [molecule.embedding, molecule.similarity]
+  config: {}
+install: {command: "uv pip install rdkit"}
+keywords: [ecfp, morgan, fingerprint, embedding, similarity, tanimoto, representation]
+metadata_sources: ["https://pubs.acs.org/doi/10.1021/ci100050t", "https://www.rdkit.org/docs/"]
+---
+id: mmff94
+name: MMFF94 conformer optimisation (RDKit)
+version: "rdkit 2026.09.3"
+category: Molecular simulation
+tasks: [molecule.conformer_optimization]
+description: >-
+  Classical Merck Molecular Force Field conformer generation (ETKDG) and minimisation.
+  The standard cheap first step before any quantum or ML calculation on a molecule.
+status: working
+paper:
+  title: "Merck molecular force field. I. Basis, form, scope, parameterization, and performance of MMFF94"
+  authors: "Thomas A. Halgren"
+  institutions: "Merck Research Laboratories"
+  venue: "Journal of Computational Chemistry 17, 490-519"
+  year: 1996
+  doi: "10.1002/(SICI)1096-987X(199604)17:5/6<490::AID-JCC1>3.0.CO;2-P"
+  url: "https://onlinelibrary.wiley.com/doi/10.1002/(SICI)1096-987X(199604)17:5/6%3C490::AID-JCC1%3E3.0.CO;2-P"
+  conformer_method: "Riniker & Landrum, 'Better Informed Distance Geometry' (ETKDG), J. Chem. Inf. Model. 55, 2562 (2015), doi:10.1021/acs.jcim.5b00654"
+code: {repo: "https://github.com/rdkit/rdkit", package: "rdkit"}
+license: {spdx: "BSD-3-Clause", source: "PyPI metadata for rdkit"}
+inputs: [SMILES]
+outputs: ["relative conformer energies (kcal/mol)", "lowest-energy 3D structure (XYZ)"]
+domain: [organic molecules]
+elements: "Elements covered by MMFF94 parameters (common organic chemistry)"
+hardware: {minimum: "CPU, negligible", recommended: "CPU", verified_here: "CPU, ~0.1 s for 10 conformers of a small molecule"}
+dependencies: {python: ">=3.11", key: [rdkit], isolated_env: chem}
+weights: {pretrained: false, bundled_with_package: true, note: "Published force-field parameters."}
+benchmarks: []
+limitations:
+  - "Force-field steric energies are not thermochemical energies and are only comparable between conformers of the same molecule in the same force field."
+  - "MMFF94 has no parameters for many inorganic and organometallic atoms; the adapter raises an error rather than guessing."
+  - "Gas phase, no solvent."
+execution:
+  adapter: "adapters.molecular:RDKitForceFieldAdapter"
+  env: chem
+  tasks: [molecule.conformer_optimization]
+  config: {forcefield: "MMFF94"}
+install: {command: "uv pip install rdkit"}
+keywords: [mmff94, force field, conformer, etkdg, 3d structure, geometry]
+metadata_sources: ["https://www.rdkit.org/docs/", "https://doi.org/10.1021/acs.jcim.5b00654"]
+comparison_group: {forcefield_family: classical}
+---
+id: uff
+name: UFF conformer optimisation (RDKit)
+version: "rdkit 2026.09.3"
+category: Molecular simulation
+tasks: [molecule.conformer_optimization]
+description: >-
+  Universal Force Field: parameters derived from element, hybridisation and connectivity, so it
+  covers the whole periodic table where MMFF94 has no parameters. Lower accuracy, wider scope.
+status: working
+paper:
+  title: "UFF, a full periodic table force field for molecular mechanics and molecular dynamics simulations"
+  authors: "A. K. Rappe, C. J. Casewit, K. S. Colwell, W. A. Goddard III, W. M. Skiff"
+  institutions: "Colorado State University; Caltech"
+  venue: "Journal of the American Chemical Society 114(25), 10024-10035"
+  year: 1992
+  doi: "10.1021/ja00051a040"
+  url: "https://pubs.acs.org/doi/10.1021/ja00051a040"
+code: {repo: "https://github.com/rdkit/rdkit", package: "rdkit"}
+license: {spdx: "BSD-3-Clause", source: "PyPI metadata for rdkit"}
+inputs: [SMILES]
+outputs: ["relative conformer energies (kcal/mol)", "lowest-energy 3D structure (XYZ)"]
+domain: [organic molecules, metal-containing molecules, MOF linkers]
+elements: "Full periodic table (approximate parameters)"
+hardware: {minimum: "CPU, negligible", recommended: "CPU", verified_here: "CPU"}
+dependencies: {python: ">=3.11", key: [rdkit], isolated_env: chem}
+weights: {pretrained: false, bundled_with_package: true}
+benchmarks: []
+limitations:
+  - "Generic parameters: noticeably less accurate than MMFF94 for organic molecules."
+  - "UFF and MMFF94 energies are on different scales and must not be compared numerically."
+execution:
+  adapter: "adapters.molecular:RDKitForceFieldAdapter"
+  env: chem
+  tasks: [molecule.conformer_optimization]
+  config: {forcefield: "UFF"}
+install: {command: "uv pip install rdkit"}
+keywords: [uff, force field, conformer, periodic table, metal]
+metadata_sources: ["https://pubs.acs.org/doi/10.1021/ja00051a040", "https://www.rdkit.org/docs/"]
+comparison_group: {forcefield_family: classical}
+---
+id: util-depict
+name: Structure depiction (RDKit)
+version: "rdkit 2026.09.3"
+category: Utility
+tasks: [util.depict]
+description: "Renders a SMILES to SVG for input previews in the interface. Not a scientific model."
+status: working
+paper: {title: "RDKit documentation", authors: "RDKit contributors", institutions: "RDKit project", venue: "Software", year: 2026, url: "https://www.rdkit.org/"}
+code: {repo: "https://github.com/rdkit/rdkit", package: "rdkit"}
+license: {spdx: "BSD-3-Clause", source: "PyPI metadata for rdkit"}
+inputs: [SMILES]
+outputs: ["SVG"]
+domain: [utility]
+elements: "n/a"
+hardware: {minimum: "CPU", recommended: "CPU", verified_here: "CPU"}
+dependencies: {python: ">=3.11", key: [rdkit], isolated_env: chem}
+weights: {pretrained: false, bundled_with_package: true}
+limitations: ["Rendering only; no scientific content."]
+execution: {adapter: "adapters.molecular:DepictAdapter", env: chem, tasks: [util.depict], config: {}}
+install: {command: "uv pip install rdkit"}
+keywords: [depiction, draw, svg, utility]
+metadata_sources: ["https://www.rdkit.org/docs/"]

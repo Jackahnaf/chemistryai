@@ -1,0 +1,16 @@
+[project]
+name = "chemistryai"
+version = "0.1.0"
+description = "A unified, queryable registry and execution layer for computational chemistry and materials models"
+requires-python = ">=3.11"
+dependencies = ["fastapi", "uvicorn[standard]", "pyyaml", "pydantic"]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 140

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>ChemistryAI</title>
+<link rel="stylesheet" href="/static/app.css"/>
+</head>
+<body>
+<header>
+  <div class="brand">ChemistryAI <span class="sub">unified computational chemistry model layer</span></div>
+  <div id="stats" class="stats"></div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-view="discover">Discover</button>
+  <button class="tab" data-view="browse">Browse registry</button>
+  <button class="tab" data-view="run">Run</button>
+  <button class="tab" data-view="compare">Compare</button>
+</nav>
+
+<main>
+  <!-- DISCOVER -->
+  <section id="view-discover" class="view">
+    <div class="panel">
+      <label for="q">Describe what you want to do</label>
+      <div class="row">
+        <input id="q" type="text" placeholder="e.g. I want to predict the formation energy of a metal oxide"/>
+        <button id="qgo" class="primary">Find models</button>
+      </div>
+      <div class="examples" id="qexamples"></div>
+      <label class="check"><input type="checkbox" id="qrunnable"/> only models executable here</label>
+    </div>
+    <div id="qintent"></div>
+    <div id="qresults"></div>
+  </section>
+
+  <!-- BROWSE -->
+  <section id="view-browse" class="view hidden">
+    <div class="panel filters" id="filters"></div>
+    <div id="browse-count" class="muted"></div>
+    <div id="browse-results" class="cards"></div>
+  </section>
+
+  <!-- RUN -->
+  <section id="view-run" class="view hidden">
+    <div class="panel">
+      <div class="row">
+        <div class="field"><label>Task</label><select id="run-task"></select></div>
+        <div class="field"><label>Model</label><select id="run-model"></select></div>
+      </div>
+      <div id="run-model-note" class="note"></div>
+      <div id="run-inputs"></div>
+      <button id="run-go" class="primary">Run model</button>
+      <span id="run-spinner" class="spinner hidden">running…</span>
+    </div>
+    <div id="run-output"></div>
+  </section>
+
+  <!-- COMPARE -->
+  <section id="view-compare" class="view hidden">
+    <div class="panel">
+      <div class="field"><label>Task</label><select id="cmp-task"></select></div>
+      <div class="field"><label>Models (executable here)</label><div id="cmp-models" class="checks"></div></div>
+      <div id="cmp-inputs"></div>
+      <button id="cmp-go" class="primary">Run comparison</button>
+      <span id="cmp-spinner" class="spinner hidden">running…</span>
+    </div>
+    <div id="cmp-output"></div>
+  </section>
+</main>
+
+<div id="modal" class="modal hidden"><div class="modal-body"><button id="modal-close">close</button><div id="modal-content"></div></div></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,368 @@
+# Universal machine-learned interatomic potentials (MLIPs).
+# Every benchmark entry carries an evidence class and a source URL.
+---
+id: chgnet-0.3.0
+name: CHGNet
+version: "0.3.0 (chgnet 0.4.2)"
+category: Computational materials science
+tasks: [atomistic.single_point, atomistic.relax, atomistic.md, materials.magmom]
+description: >-
+  Charge-informed graph neural network potential trained on the Materials Project
+  trajectory dataset (MPtrj). Predicts energies, forces, stresses and, uniquely among
+  common universal potentials, site magnetic moments, which lets it describe
+  charge/spin states in transition-metal oxides.
+status: working
+status_detail: >-
+  Runs on CPU in the isolated 'chgnet' environment with the packaged 0.3.0 checkpoint.
+paper:
+  title: "CHGNet as a pretrained universal neural network potential for charge-informed atomistic modelling"
+  authors: "Bowen Deng, Peichen Zhong, KyuJung Jun, Janosh Riebesell, Kevin Han, Christopher J. Bartel, Gerbrand Ceder"
+  institutions: "UC Berkeley; Lawrence Berkeley National Laboratory; University of Cambridge; University of Minnesota"
+  venue: "Nature Machine Intelligence 5, 1031-1041"
+  year: 2023
+  doi: "10.1038/s42256-023-00716-3"
+  url: "https://www.nature.com/articles/s42256-023-00716-3"
+  preprint: "https://arxiv.org/abs/2302.14231"
+code:
+  repo: "https://github.com/CederGroupHub/chgnet"
+  package: "chgnet"
+  docs: "https://chgnet.lbl.gov/"
+license:
+  spdx: "BSD-3-Clause (modified)"
+  source: "PyPI metadata for chgnet 0.4.2 (License :: OSI Approved :: BSD License, 'Modified BSD')"
+  notes: "Check the repository LICENSE for the exact modified-BSD text before commercial use."
+inputs: [CIF, POSCAR, XYZ, SMILES, "pymatgen Structure", "ASE Atoms"]
+outputs: ["energy (eV)", "energy per atom (eV/atom)", "forces (eV/A)", "stress (GPa)", "magnetic moments (muB)"]
+domain: [inorganic crystals, solid-state materials, batteries, oxides]
+elements: "89 elements (Z = 1-94 excluding noble-gas/actinide gaps covered by MPtrj)"
+hardware:
+  minimum: "CPU, ~1 GB RAM for small cells"
+  recommended: "GPU for MD beyond a few hundred atoms"
+  verified_here: "CPU only (4 vCPU, 15 GB RAM)"
+dependencies:
+  python: ">=3.10"
+  key: [torch, pymatgen, ase, numpy]
+  isolated_env: chgnet
+weights:
+  pretrained: true
+  bundled_with_package: true
+  size: "~1.6 MB (400,438 parameters)"
+  training_data: "MPtrj: 1,580,395 DFT configurations from 145,923 Materials Project compounds (GGA/GGA+U, VASP)"
+benchmarks:
+  - metric: "Energy MAE"
+    value: "30 meV/atom"
+    dataset: "MPtrj held-out test set"
+    evidence: paper-reported
+    source: "https://arxiv.org/abs/2302.14231"
+    note: "Table I, 'with mag' model. Reported for the paper's model; ChemistryAI has not re-run this evaluation."
+  - metric: "Force MAE"
+    value: "77 meV/A"
+    dataset: "MPtrj held-out test set"
+    evidence: paper-reported
+    source: "https://arxiv.org/abs/2302.14231"
+  - metric: "Stress MAE"
+    value: "0.348 GPa"
+    dataset: "MPtrj held-out test set"
+    evidence: paper-reported
+    source: "https://arxiv.org/abs/2302.14231"
+  - metric: "Magnetic moment MAE"
+    value: "0.032 muB"
+    dataset: "MPtrj held-out test set"
+    evidence: paper-reported
+    source: "https://arxiv.org/abs/2302.14231"
+  - metric: "Matbench Discovery F1 (stability classification)"
+    value: 0.613
+    dataset: "WBM unique prototypes"
+    evidence: paper-reported
+    source: "https://arxiv.org/abs/2308.14920 (Matbench Discovery, Table 1)"
+    note: "Same table reports DAF 3.361 and energy-above-hull MAE 0.063 eV/atom."
+limitations:
+  - "Trained on GGA/GGA+U DFT: inherits PBE errors (band gaps, some redox energetics, van der Waals)."
+  - "Total energies are on the MP DFT scale and are not comparable with other potentials' energies."
+  - "Accuracy degrades for chemistries sparsely represented in the Materials Project (e.g. molecular crystals, long-range electrostatics)."
+  - "Magnetic moments are predicted as collinear magnitudes, not full spin textures."
+execution:
+  adapter: "adapters.atomistic:CHGNetAdapter"
+  env: chgnet
+  tasks: [atomistic.single_point, atomistic.relax, atomistic.md, materials.magmom]
+  config: {version: "0.3.0", weights: "chgnet 0.3.0 bundled checkpoint", max_md_steps: 300}
+install:
+  command: "uv pip install chgnet"
+  notes: "Pretrained weights ship inside the wheel; no download needed."
+keywords: [chgnet, universal potential, mlip, magnetic moments, materials project, relaxation, battery]
+metadata_sources:
+  - "https://arxiv.org/abs/2302.14231"
+  - "https://github.com/CederGroupHub/chgnet"
+  - "https://pypi.org/pypi/chgnet/json (version, license, dependencies; accessed 2026-12-09)"
+comparison_group: {potential_family: mlip, reference_dft: "MP PBE/PBE+U"}
+---
+id: mace-mp-0-medium
+name: MACE-MP-0 (medium)
+version: "2023-12-03 medium checkpoint (mace-torch 0.3.17)"
+category: Computational materials science
+tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+description: >-
+  Equivariant message-passing potential with higher-order body-order features, trained
+  on the Materials Project trajectory dataset as a general-purpose foundation model for
+  materials. Widely used for stability screening and molecular dynamics across the periodic table.
+status: working
+status_detail: "Runs on CPU; the medium checkpoint is downloaded once and cached under ~/.cache/mace."
+paper:
+  title: "A foundation model for atomistic materials chemistry"
+  authors: "Ilyes Batatia, Philipp Benner, Yuan Chiang, Alin M. Elena, David P. Kovacs, Janosh Riebesell, et al."
+  institutions: "University of Cambridge; multi-institution collaboration"
+  venue: "arXiv preprint (MACE-MP-0)"
+  year: 2023
+  doi: "10.48550/arXiv.2401.00096"
+  url: "https://arxiv.org/abs/2401.00096"
+  method_paper: "Batatia et al., 'MACE: Higher Order Equivariant Message Passing Neural Networks for Fast and Accurate Force Fields', NeurIPS 2022, https://arxiv.org/abs/2206.07697"
+code:
+  repo: "https://github.com/ACEsuit/mace"
+  package: "mace-torch"
+  docs: "https://mace-docs.readthedocs.io/"
+license:
+  spdx: "MIT (code)"
+  source: "PyPI classifier for mace-torch 0.3.17"
+  notes: "Model weights are distributed separately by the MACE project; check the checkpoint release notes for their terms."
+inputs: [CIF, POSCAR, XYZ, SMILES, "ASE Atoms"]
+outputs: ["energy (eV)", "forces (eV/A)", "stress (GPa)"]
+domain: [inorganic crystals, surfaces, molecular systems, general chemistry]
+elements: "89 elements covered by MPtrj"
+hardware:
+  minimum: "CPU, ~2 GB RAM"
+  recommended: "GPU for MD or cells beyond ~200 atoms"
+  verified_here: "CPU only; float64 for stability"
+dependencies:
+  python: ">=3.11"
+  key: [torch, e3nn, ase, numpy]
+  isolated_env: mace
+weights:
+  pretrained: true
+  bundled_with_package: false
+  download: "Automatic on first use (GitHub release asset), cached in ~/.cache/mace"
+  variants: ["small", "medium", "large"]
+  training_data: "MPtrj (Materials Project relaxation trajectories, PBE/PBE+U)"
+benchmarks:
+  - metric: "Matbench Discovery F1 (stability classification)"
+    value: 0.669
+    dataset: "WBM unique prototypes"
+    evidence: paper-reported
+    source: "https://arxiv.org/abs/2308.14920 (Matbench Discovery, Table 1, row 'MACE' = MACE-MP-0 medium)"
+    note: "Same table reports DAF 3.777 and energy-above-hull MAE 0.057 eV/atom."
+limitations:
+  - "MPtrj training means PBE-level accuracy and a PBE energy reference; not comparable with other potentials' absolute energies."
+  - "Known to be systematically soft for some molecular/organic systems; MACE-OFF is the organic-chemistry counterpart."
+  - "No explicit long-range electrostatics or dispersion beyond what the training data implies."
+execution:
+  adapter: "adapters.atomistic:MACEMPAdapter"
+  env: mace
+  tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+  config: {variant: medium, weights: "MACE-MP-0 2023-12-03 medium", max_md_steps: 200}
+install:
+  command: "uv pip install mace-torch"
+  notes: "First run downloads the checkpoint; set MACE_CACHE or pre-seed ~/.cache/mace for offline use."
+keywords: [mace, foundation model, equivariant, mlip, universal potential, molecular dynamics]
+metadata_sources:
+  - "https://arxiv.org/abs/2401.00096"
+  - "https://github.com/ACEsuit/mace"
+  - "https://pypi.org/pypi/mace-torch/json (accessed 2026-12-09)"
+comparison_group: {potential_family: mlip, reference_dft: "MP PBE/PBE+U"}
+---
+id: sevennet-0
+name: SevenNet-0
+version: "7net-0 (sevenn 0.13.0)"
+category: Computational materials science
+tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+description: >-
+  Scalable EquiVariance-Enabled Neural Network potential (a NequIP-style architecture with
+  parallel multi-GPU MD support), trained on MPtrj as a general-purpose materials potential.
+status: working
+status_detail: "Runs on CPU; the 7net-0 checkpoint ships with the package."
+paper:
+  title: "Scalable Parallel Algorithm for Graph Neural Network Interatomic Potentials in Molecular Dynamics Simulations"
+  authors: "Yutack Park, Jaesun Kim, Seungwoo Hwang, Seungwu Han"
+  institutions: "Seoul National University"
+  venue: "Journal of Chemical Theory and Computation 20, 4857-4868"
+  year: 2024
+  doi: "10.1021/acs.jctc.4c00190"
+  url: "https://pubs.acs.org/doi/10.1021/acs.jctc.4c00190"
+code:
+  repo: "https://github.com/MDIL-SNU/SevenNet"
+  package: "sevenn"
+license:
+  spdx: "MIT"
+  source: "PyPI metadata for sevenn 0.13.0"
+inputs: [CIF, POSCAR, XYZ, SMILES, "ASE Atoms"]
+outputs: ["energy (eV)", "forces (eV/A)", "stress (GPa)"]
+domain: [inorganic crystals, large-scale molecular dynamics]
+elements: "89 elements covered by MPtrj"
+hardware:
+  minimum: "CPU, ~2 GB RAM"
+  recommended: "GPU; designed for parallel LAMMPS MD"
+  verified_here: "CPU only"
+dependencies:
+  python: ">=3.8"
+  key: [torch, e3nn, ase]
+  isolated_env: sevenn
+weights:
+  pretrained: true
+  bundled_with_package: true
+  variants: ["7net-0", "7net-l3i5", "7net-mf-ompa (download)"]
+  training_data: "MPtrj"
+benchmarks:
+  - metric: "Matbench Discovery F1 (stability classification)"
+    value: 0.724
+    dataset: "WBM unique prototypes"
+    evidence: paper-reported
+    source: "https://arxiv.org/abs/2308.14920 (Matbench Discovery, Table 1, row 'SevenNet')"
+    note: "Same table reports DAF 4.252 and energy-above-hull MAE 0.048 eV/atom."
+limitations:
+  - "PBE-level reference; absolute energies not comparable with other potentials."
+  - "7net-0 is the baseline checkpoint; later SevenNet variants trained on larger datasets score higher but need separate downloads."
+execution:
+  adapter: "adapters.atomistic:SevenNetAdapter"
+  env: sevenn
+  tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+  config: {variant: "7net-0", weights: "7net-0", max_md_steps: 200}
+install:
+  command: "uv pip install sevenn"
+keywords: [sevennet, 7net, equivariant, mlip, lammps, parallel md]
+metadata_sources:
+  - "https://pubs.acs.org/doi/10.1021/acs.jctc.4c00190"
+  - "https://github.com/MDIL-SNU/SevenNet"
+  - "https://pypi.org/pypi/sevenn/json (accessed 2026-12-09)"
+comparison_group: {potential_family: mlip, reference_dft: "MP PBE/PBE+U"}
+---
+id: mattersim-v1-1m
+name: MatterSim v1 (1M)
+version: "MatterSim-v1.0.0-1M (mattersim 1.2.3)"
+category: Computational materials science
+tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+description: >-
+  Microsoft Research deep-learning atomistic model trained on a large active-learning dataset
+  spanning the periodic table and a wide range of temperatures and pressures, aimed at
+  property prediction under realistic thermodynamic conditions.
+status: working
+status_detail: "Runs on CPU with the 1M-parameter checkpoint bundled in the package."
+paper:
+  title: "MatterSim: A Deep Learning Atomistic Model Across Elements, Temperatures and Pressures"
+  authors: "Han Yang, Chenxi Hu, Yichi Zhou, Xixian Liu, Yu Shi, Jielan Li, et al."
+  institutions: "Microsoft Research AI for Science"
+  venue: "arXiv preprint"
+  year: 2024
+  doi: "10.48550/arXiv.2405.04967"
+  url: "https://arxiv.org/abs/2405.04967"
+code:
+  repo: "https://github.com/microsoft/mattersim"
+  package: "mattersim"
+license:
+  spdx: "MIT"
+  source: "PyPI classifier for mattersim 1.2.5"
+inputs: [CIF, POSCAR, XYZ, SMILES, "ASE Atoms"]
+outputs: ["energy (eV)", "forces (eV/A)", "stress (GPa)"]
+domain: [inorganic crystals, high temperature, high pressure, phase diagrams]
+elements: "Periodic-table-wide (per paper)"
+hardware:
+  minimum: "CPU, ~2 GB RAM"
+  recommended: "GPU for MD and free-energy workflows"
+  verified_here: "CPU only"
+dependencies:
+  python: ">=3.9 (wheel built for 3.11 used here)"
+  key: [torch, e3nn, ase, pymatgen]
+  isolated_env: mattersim
+weights:
+  pretrained: true
+  bundled_with_package: true
+  variants: ["MatterSim-v1.0.0-1M", "MatterSim-v1.0.0-5M"]
+  training_data: "Active-learning dataset of ~17M structures across elements, temperatures (to 5000 K) and pressures (to 1000 GPa), per the paper"
+benchmarks:
+  - metric: "Matbench Discovery F1"
+    value: 0.83
+    dataset: "WBM (as reported by the MatterSim authors)"
+    evidence: paper-reported
+    source: "https://arxiv.org/abs/2405.04967 (Table S2)"
+    note: "Reported by the model's own authors, with energy MAE 0.03 eV/atom; the paper does not separate 1M and 5M in that table, so this number is not necessarily for the 1M checkpoint integrated here."
+limitations:
+  - "The headline benchmark is author-reported and the checkpoint it refers to is ambiguous; treat with caution."
+  - "The 1M checkpoint is the small variant; the 5M checkpoint is more accurate."
+  - "Absolute energies use the model's own DFT reference and are not comparable with other potentials."
+execution:
+  adapter: "adapters.atomistic:MatterSimAdapter"
+  env: mattersim
+  tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+  config: {variant: "MatterSim-v1.0.0-1M.pth", weights: "MatterSim-v1.0.0-1M", max_md_steps: 200}
+install:
+  command: "uv pip install mattersim"
+keywords: [mattersim, microsoft, mlip, high pressure, high temperature, universal potential]
+metadata_sources:
+  - "https://arxiv.org/abs/2405.04967"
+  - "https://github.com/microsoft/mattersim"
+  - "https://pypi.org/pypi/mattersim/json (accessed 2026-12-09)"
+comparison_group: {potential_family: mlip, reference_dft: "MatterSim internal PBE dataset"}
+---
+id: tensornet-matpes-pbe
+name: TensorNet (MatPES-PBE)
+version: "TensorNet-MatPES-PBE-v2025.1-PES (matgl 2.2.1)"
+category: Computational materials science
+tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+description: >-
+  O(3)-equivariant Cartesian tensor potential served through the Materials Virtual Lab's
+  MatGL library, trained on MatPES, a potential-energy-surface dataset sampled from
+  molecular dynamics rather than from relaxation trajectories.
+status: working
+status_detail: >-
+  Runs on CPU using the PyG backend. Weights were fetched from the matgl repository tag v2.1.0
+  (pretrained_models/) and are stored in weights/matgl/ in this project.
+paper:
+  title: "MatPES: a foundational potential energy surface dataset for materials"
+  authors: "Aaron D. Kaplan, Runze Liu, Ji Qi, Tsz Wai Ko, Bowen Deng, Janosh Riebesell, Gerbrand Ceder, Kristin A. Persson, Shyue Ping Ong"
+  institutions: "UC San Diego; Lawrence Berkeley National Laboratory; UC Berkeley"
+  venue: "arXiv preprint / MatPES dataset release"
+  year: 2025
+  doi: "10.48550/arXiv.2503.04070"
+  url: "https://arxiv.org/abs/2503.04070"
+  architecture_paper: "Simeon & de Fabritiis, 'TensorNet: Cartesian Tensor Representations for Efficient Learning of Molecular Potentials', NeurIPS 2023, https://arxiv.org/abs/2306.06482"
+code:
+  repo: "https://github.com/materialsvirtuallab/matgl"
+  package: "matgl"
+  docs: "https://matgl.ai/"
+license:
+  spdx: "BSD-3-Clause"
+  source: "PyPI metadata for matgl"
+inputs: [CIF, POSCAR, XYZ, SMILES, "pymatgen Structure"]
+outputs: ["energy (eV)", "forces (eV/A)", "stress (GPa)"]
+domain: [inorganic crystals, molecular dynamics]
+elements: "Elements covered by MatPES (periodic-table-wide subset)"
+hardware:
+  minimum: "CPU, ~1 GB RAM"
+  recommended: "GPU for MD"
+  verified_here: "CPU only"
+dependencies:
+  python: ">=3.11"
+  key: [torch, torch-geometric, pymatgen, ase]
+  isolated_env: matgl
+  pinned: "matgl==2.2.1 (4.x fetches weights from Hugging Face, which this deployment cannot reach)"
+weights:
+  pretrained: true
+  bundled_with_package: false
+  download: "https://github.com/materialsvirtuallab/matgl/tree/v2.1.0/pretrained_models/TensorNet-MatPES-PBE-v2025.1-PES"
+  local_path: "weights/matgl/TensorNet-MatPES-PBE-v2025.1-PES"
+  training_data: "MatPES PBE (static DFT snapshots from MD sampling)"
+benchmarks: []
+limitations:
+  - "ChemistryAI records no verified benchmark for this specific checkpoint; see the MatPES paper for the dataset-level evaluation rather than assuming a number here."
+  - "PBE reference; absolute energies not comparable with other potentials."
+  - "Pinned to matgl 2.2.1 in this deployment, which is not the latest release."
+execution:
+  adapter: "adapters.atomistic:MatGLPESAdapter"
+  env: matgl
+  tasks: [atomistic.single_point, atomistic.relax, atomistic.md]
+  config: {weights: "TensorNet-MatPES-PBE-v2025.1-PES", max_md_steps: 200}
+install:
+  command: "uv pip install 'matgl==2.2.1' && bash scripts/fetch_weights.sh"
+keywords: [tensornet, matgl, matpes, equivariant, mlip, potential energy surface]
+metadata_sources:
+  - "https://arxiv.org/abs/2503.04070"
+  - "https://github.com/materialsvirtuallab/matgl"
+  - "https://pypi.org/pypi/matgl/json (accessed 2026-12-09)"
+comparison_group: {potential_family: mlip, reference_dft: "MatPES PBE"}

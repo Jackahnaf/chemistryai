@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Create the isolated model environments. Each model's dependency set lives in its own
+# virtualenv under envs/, so conflicting requirements cannot break other integrations.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+PY=${CHEMISTRYAI_PYTHON:-3.11}
+command -v uv >/dev/null || { echo "uv is required: https://docs.astral.sh/uv/  (or adapt this script to python -m venv + pip)"; exit 1; }
+
+mkenv () {                       # mkenv <name> <packages...>
+  local name=$1; shift
+  echo "=== envs/$name"
+  uv venv "envs/$name" --python "$PY" -q
+  if [ -f "envs/specs/$name.txt" ] && [ "${CHEMISTRYAI_PINNED:-1}" = "1" ]; then
+    uv pip install --python "envs/$name/bin/python" -r "envs/specs/$name.txt" -q
+  else
+    uv pip install --python "envs/$name/bin/python" "$@" -q
+  fi
+}
+
+mkenv chem      rdkit numpy ase tblite
+mkenv chgnet    chgnet rdkit
+mkenv mace      mace-torch rdkit
+mkenv sevenn    sevenn rdkit
+mkenv mattersim mattersim rdkit
+mkenv matgl     "matgl==2.2.1" rdkit
+mkenv ani       torchani ase rdkit
+mkenv pyscf     pyscf ase rdkit numpy
+mkenv admet     admet-ai
+mkenv rxn       rxnmapper rdkit
+
+# the web application itself
+uv venv .venv --python "$PY" -q
+uv pip install --python .venv/bin/python fastapi "uvicorn[standard]" pyyaml pydantic pytest httpx -q
+
+bash scripts/fetch_weights.sh || echo "warning: weight download failed; MatGL models will report weights_missing"
+echo
+echo "Done. Start the server with: .venv/bin/uvicorn chemistryai.api:app --port 8000"

@@ -1,0 +1,325 @@
+# Organic and synthetic chemistry models.
+---
+id: rxnmapper
+name: RXNMapper
+version: "0.5.0"
+category: Organic and synthetic chemistry
+tasks: [reaction.atom_mapping]
+description: >-
+  Atom-mapping from the attention weights of an ALBERT transformer trained on unlabelled
+  reaction SMILES. No atom-mapping supervision was used: the correspondence emerges from the
+  language model, which makes it fast and unusually robust on unbalanced patent reactions.
+status: working
+status_detail: "Runs on CPU; the transformer checkpoint ships with the package. ~0.1-1 s per reaction."
+paper:
+  title: "Extraction of organic chemistry grammar from unsupervised learning of chemical reactions"
+  authors: "Philippe Schwaller, Benjamin Hoover, Jean-Louis Reymond, Hendrik Strobelt, Teodoro Laino"
+  institutions: "IBM Research Europe; University of Bern; MIT-IBM Watson AI Lab"
+  venue: "Science Advances 7(15), eabe4166"
+  year: 2021
+  doi: "10.1126/sciadv.abe4166"
+  url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8026122"
+code:
+  repo: "https://github.com/rxn4chemistry/rxnmapper"
+  package: "rxnmapper"
+  docs: "https://rxnmapper.ai/"
+license: {spdx: "MIT", source: "PyPI metadata for rxnmapper 0.5.0"}
+inputs: ["reaction SMILES"]
+outputs: ["mapped reaction SMILES", "model confidence score", "SVG depiction of the mapped reaction"]
+domain: [organic reactions, patent reactions, reaction data curation]
+elements: "Organic chemistry as represented in USPTO patent reactions"
+hardware:
+  minimum: "CPU, ~2 GB RAM"
+  recommended: "GPU for batch mapping"
+  verified_here: "CPU; the paper reports 36.4 ms/reaction on CPU and 7.7 ms on GPU for strongly unbalanced reactions"
+dependencies: {python: ">=3.10", key: [transformers, torch, rdkit], isolated_env: rxn}
+weights:
+  pretrained: true
+  bundled_with_package: true
+  architecture: "ALBERT, 12 layers, 8 heads, hidden 256, ~770k trainable parameters; mapping head at layer 11, head 6"
+  training_data: "~2.8M reactions from Lowe's USPTO patent dataset with atom maps removed"
+benchmarks:
+  - metric: "Atom-mapping agreement with reference maps"
+    value: "96.8%"
+    dataset: "Schneider 49k reaction test set (reference maps from NameRXN)"
+    evidence: paper-reported
+    source: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8026122"
+  - metric: "Agreement after excluding questionable reactions and counting equivalent mappings"
+    value: "99.4%"
+    dataset: "Schneider 49k test set"
+    evidence: paper-reported
+    source: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8026122"
+    note: "Authors' adjusted figure: of 1,551 non-matching reactions only 284 predictions were judged actually incorrect."
+limitations:
+  - "The confidence score is a model score, not a calibrated probability of a correct mapping."
+  - "Trained on patent reactions, so unusual mechanisms, organometallics and polymerisations are out of distribution."
+  - "Atom mapping is not mechanism elucidation: it says which atoms correspond, not how the reaction proceeds."
+execution:
+  adapter: "adapters.reactions:RXNMapperAdapter"
+  env: rxn
+  tasks: [reaction.atom_mapping]
+  config: {weights: "rxnmapper bundled ALBERT checkpoint"}
+install: {command: "uv pip install rxnmapper rdkit"}
+keywords: [rxnmapper, atom mapping, reaction, transformer, uspto, attention]
+metadata_sources:
+  - "https://pmc.ncbi.nlm.nih.gov/articles/PMC8026122"
+  - "https://github.com/rxn4chemistry/rxnmapper"
+  - "https://pypi.org/pypi/rxnmapper/json (accessed 2026-12-09)"
+---
+id: molecular-transformer
+name: Molecular Transformer
+version: "2019 release (OpenNMT-py based)"
+category: Organic and synthetic chemistry
+tasks: [reaction.forward_prediction]
+description: >-
+  Sequence-to-sequence transformer that predicts reaction products from reactant and reagent
+  SMILES, with calibrated uncertainty from the beam-search likelihood. The reference model for
+  template-free forward reaction prediction.
+status: catalog-only
+status_detail: >-
+  Not executed by ChemistryAI here. The released implementation pins an old OpenNMT-py/PyTorch
+  stack and its trained checkpoints are hosted outside this deployment's allowed network;
+  reproducing it needs a dedicated container. The IBM RXN for Chemistry web service offers the
+  same capability behind an API key.
+paper:
+  title: "Molecular Transformer: A Model for Uncertainty-Calibrated Chemical Reaction Prediction"
+  authors: "Philippe Schwaller, Teodoro Laino, Theophile Gaudin, Peter Bolgar, Christopher A. Hunter, Costas Bekas, Alpha A. Lee"
+  institutions: "IBM Research Europe; University of Cambridge"
+  venue: "ACS Central Science 5(9), 1572-1583"
+  year: 2019
+  doi: "10.1021/acscentsci.9b00576"
+  url: "https://pmc.ncbi.nlm.nih.gov/articles/6764164"
+code:
+  repo: "https://github.com/pschwllr/MolecularTransformer"
+  package: null
+  service: "https://rxn.res.ibm.com/ (IBM RXN for Chemistry, API key required)"
+license:
+  spdx: "MIT (repository); see repo"
+  source: "Repository LICENSE as described by the project; not re-verified from this deployment (github.com HTML is blocked here)"
+inputs: ["reaction SMILES (reactants and reagents)"]
+outputs: ["ranked product SMILES with likelihood scores"]
+domain: [organic reactions, patent chemistry]
+elements: "Organic chemistry as represented in USPTO"
+hardware: {minimum: "CPU for inference", recommended: "GPU", verified_here: "not run"}
+dependencies: {python: "3.6-era stack", key: [OpenNMT-py, torch, rdkit], isolated_env: null}
+weights:
+  pretrained: true
+  bundled_with_package: false
+  download: "Checkpoints linked from the repository README"
+  training_data: "USPTO_MIT (409,035 train reactions), USPTO_STEREO (902,581 train reactions)"
+benchmarks:
+  - metric: "Top-1 accuracy"
+    value: "90.4%"
+    dataset: "USPTO_MIT separated"
+    evidence: paper-reported
+    source: "https://pmc.ncbi.nlm.nih.gov/articles/6764164"
+    note: "Single model, Table 3."
+  - metric: "Top-1 accuracy"
+    value: "88.6%"
+    dataset: "USPTO_MIT mixed"
+    evidence: paper-reported
+    source: "https://pmc.ncbi.nlm.nih.gov/articles/6764164"
+  - metric: "Top-1 accuracy"
+    value: "78.1%"
+    dataset: "USPTO_STEREO separated"
+    evidence: paper-reported
+    source: "https://pmc.ncbi.nlm.nih.gov/articles/6764164"
+limitations:
+  - "Trained on patent reactions: conditions, yields and failed reactions are largely absent, so it predicts what gets published, not what will work."
+  - "No reaction conditions are predicted and stereochemistry accuracy is markedly lower."
+  - "Execution pathway here requires either a pinned legacy container or the IBM RXN API."
+execution: {}
+install:
+  command: "git clone https://github.com/pschwllr/MolecularTransformer && follow README (legacy OpenNMT-py)"
+  notes: "Expect to build a dedicated image; the dependency set conflicts with modern torch."
+keywords: [molecular transformer, forward prediction, product prediction, reaction, uspto, seq2seq]
+metadata_sources:
+  - "https://pmc.ncbi.nlm.nih.gov/articles/6764164"
+  - "https://github.com/pschwllr/MolecularTransformer"
+---
+id: aizynthfinder
+name: AiZynthFinder
+version: "4.4.1"
+category: Organic and synthetic chemistry
+tasks: [reaction.retrosynthesis]
+description: >-
+  Monte Carlo tree search retrosynthesis planner with neural network expansion policies and a
+  stock of purchasable compounds. AstraZeneca's open-source route-planning tool, the de facto
+  open baseline for multi-step retrosynthesis.
+status: partial
+status_detail: >-
+  The package installs from PyPI, but its expansion-policy models and stock files are hosted on
+  figshare/Zenodo, which this deployment's egress policy blocks, so no route can be planned here.
+  The adapter is not wired up; with the model files present locally the integration is a thin
+  wrapper over aizynthfinder.aizynthfinder.AiZynthFinder.
+paper:
+  title: "AiZynthFinder: a fast, robust and flexible open-source software for retrosynthetic planning"
+  authors: "Samuel Genheden, Amol Thakkar, Veronika Chadimova, Jean-Louis Reymond, Ola Engkvist, Esben Bjerrum"
+  institutions: "AstraZeneca R&D; University of Bern"
+  venue: "Journal of Cheminformatics 12, 70"
+  year: 2020
+  doi: "10.1186/s13321-020-00472-1"
+  url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7672904"
+code:
+  repo: "https://github.com/MolecularAI/aizynthfinder"
+  package: "aizynthfinder"
+  docs: "https://molecularai.github.io/aizynthfinder/"
+license: {spdx: "MIT", source: "PyPI metadata for aizynthfinder 4.4.1"}
+inputs: [SMILES]
+outputs: ["synthetic routes as reaction trees", "route scores", "solved/unsolved flag"]
+domain: [organic synthesis planning, medicinal chemistry]
+elements: "Organic chemistry covered by USPTO-derived templates"
+hardware: {minimum: "CPU, ~4 GB RAM", recommended: "GPU for the policy network on large searches", verified_here: "package installs; models not downloadable here"}
+dependencies: {python: ">=3.10,<3.13", key: [tensorflow or onnx runtime, rdkit, numpy], isolated_env: null}
+weights:
+  pretrained: true
+  bundled_with_package: false
+  download: "aizynthcli download_public_data (figshare); blocked by this deployment's network policy"
+  training_data: "USPTO-derived reaction templates; ZINC stock"
+benchmarks: []
+limitations:
+  - "Template-based: it can only propose disconnections present in its template library."
+  - "A 'solved' route means the search reached stock compounds, not that the route will work in a laboratory."
+  - "Route feasibility depends heavily on the chosen stock file and scoring function."
+execution: {}
+install:
+  command: "uv pip install aizynthfinder && aizynthcli download_public_data <dir>"
+  notes: "Needs outbound access to figshare for the policy and stock files."
+keywords: [retrosynthesis, aizynthfinder, route planning, mcts, synthesis, astrazeneca]
+metadata_sources:
+  - "https://pmc.ncbi.nlm.nih.gov/articles/PMC7672904"
+  - "https://github.com/MolecularAI/aizynthfinder"
+  - "https://pypi.org/pypi/aizynthfinder/json (accessed 2026-12-09)"
+---
+id: rxn-yields-bert
+name: Reaction yield prediction (Yield-BERT)
+version: "2021 release"
+category: Organic and synthetic chemistry
+tasks: [reaction.yield_prediction]
+description: >-
+  Fine-tuned reaction-BERT regression model that predicts percentage yield directly from a
+  reaction SMILES, evaluated on the Buchwald-Hartwig and Suzuki-Miyaura high-throughput
+  experimentation datasets.
+status: catalog-only
+status_detail: >-
+  Not executed here. The package is not published on PyPI under a maintained name and its
+  checkpoints are distributed from the repository and external hosts that this deployment cannot reach.
+paper:
+  title: "Prediction of chemical reaction yields using deep learning"
+  authors: "Philippe Schwaller, Alain C. Vaucher, Teodoro Laino, Jean-Louis Reymond"
+  institutions: "IBM Research Europe; University of Bern"
+  venue: "Machine Learning: Science and Technology 2, 015016"
+  year: 2021
+  doi: "10.1088/2632-2153/abc81d"
+  url: "https://iopscience.iop.org/article/10.1088/2632-2153/abc81d"
+code:
+  repo: "https://github.com/rxn4chemistry/rxn_yields"
+  package: null
+license:
+  spdx: "MIT (repository, per project documentation)"
+  source: "Repository as described by the project; not re-verified from this deployment"
+inputs: ["reaction SMILES including reagents"]
+outputs: ["predicted yield (%)"]
+domain: [high-throughput experimentation, cross-coupling chemistry]
+elements: "Organic chemistry within the studied reaction classes"
+hardware: {minimum: "CPU", recommended: "GPU for fine-tuning", verified_here: "not run"}
+dependencies: {python: "3.6-3.8 era", key: [simpletransformers, torch, rdkit], isolated_env: null}
+weights: {pretrained: true, bundled_with_package: false, download: "From the repository", training_data: "Buchwald-Hartwig HTE (Ahneman et al. 2018) and Suzuki-Miyaura HTE (Perera et al. 2018) datasets"}
+benchmarks: []
+limitations:
+  - "Yield models fit single reaction classes from HTE plates; they do not generalise to new chemistry."
+  - "A predicted yield is conditional on the exact HTE protocol in the training data."
+  - "ChemistryAI records no verified benchmark value for this model; consult the paper's R2 tables per split."
+execution: {}
+install: {command: "git clone https://github.com/rxn4chemistry/rxn_yields (legacy dependency stack)"}
+keywords: [yield prediction, buchwald, suzuki, hte, bert, reaction optimisation]
+metadata_sources:
+  - "https://iopscience.iop.org/article/10.1088/2632-2153/abc81d"
+  - "https://github.com/rxn4chemistry/rxn_yields"
+---
+id: askcos
+name: ASKCOS
+version: "open-source release (containerised)"
+category: Organic and synthetic chemistry
+tasks: [reaction.retrosynthesis, reaction.condition_prediction, reaction.forward_prediction]
+description: >-
+  MIT's computer-aided synthesis planning suite: retrosynthetic tree search, forward prediction,
+  reaction condition recommendation, and impurity/selectivity prediction, deployed as a set of services.
+status: catalog-only
+status_detail: >-
+  Not executed here. ASKCOS is distributed as a multi-container deployment with large model
+  bundles; it needs its own host. It is listed so that the condition-prediction and route-planning
+  tasks in the registry have a credible, citable execution pathway.
+paper:
+  title: "Computer-Assisted Retrosynthesis Based on Molecular Similarity"
+  authors: "Connor W. Coley, Luke Rogers, William H. Green, Klavs F. Jensen"
+  institutions: "Massachusetts Institute of Technology"
+  venue: "ACS Central Science 3(12), 1237-1245"
+  year: 2017
+  doi: "10.1021/acscentsci.7b00355"
+  url: "https://pubs.acs.org/doi/10.1021/acscentsci.7b00355"
+  note: "Condition recommendation: Gao et al., ACS Central Science 4, 1465 (2018), doi:10.1021/acscentsci.8b00357"
+code:
+  repo: "https://github.com/ASKCOS"
+  package: null
+  docs: "https://askcos-docs.mit.edu/"
+license:
+  spdx: "Mozilla Public License 2.0 (per project documentation)"
+  source: "ASKCOS project documentation; not re-verified from this deployment"
+inputs: [SMILES, "reaction SMILES"]
+outputs: ["retrosynthetic trees", "recommended conditions (catalyst, solvent, reagent, temperature)", "predicted products"]
+domain: [organic synthesis planning, process chemistry]
+elements: "Organic chemistry"
+hardware: {minimum: "Server with Docker, >=16 GB RAM", recommended: "GPU for the neural models", verified_here: "not run"}
+dependencies: {python: "containerised", key: [docker, rdkit, torch], isolated_env: null}
+weights: {pretrained: true, bundled_with_package: false, download: "Model bundles distributed with the deployment", training_data: "Reaxys/USPTO-derived data depending on the module and licence"}
+benchmarks: []
+limitations:
+  - "Deployment is heavy and some modules historically required licensed reaction data."
+  - "No benchmark number is asserted here; module-level evaluations are in the individual papers."
+execution: {}
+install: {command: "Follow the ASKCOS deployment documentation (Docker compose / Kubernetes)"}
+keywords: [askcos, retrosynthesis, conditions, synthesis planning, mit, forward prediction]
+metadata_sources: ["https://pubs.acs.org/doi/10.1021/acscentsci.7b00355", "https://askcos-docs.mit.edu/"]
+---
+id: chemprop
+name: Chemprop (D-MPNN)
+version: "2.3.1"
+category: Molecular and chemical properties
+tasks: [molecule.descriptors, molecule.embedding]
+description: >-
+  Directed message-passing neural network for molecular property prediction. The workhorse
+  architecture behind many published property models (including ADMET-AI), designed to be
+  trained on your own labelled data rather than shipped as a single pretrained predictor.
+status: catalog-only
+status_detail: >-
+  Installed in this deployment as a dependency of ADMET-AI, but Chemprop itself ships no
+  general-purpose pretrained weights: it is a training framework. ChemistryAI therefore lists it
+  as a catalog entry and runs the ADMET-AI checkpoints that were trained with it.
+paper:
+  title: "Analyzing Learned Molecular Representations for Property Prediction"
+  authors: "Kevin Yang, Kyle Swanson, Wengong Jin, Connor Coley, Philipp Eiden, Hua Gao, et al."
+  institutions: "Massachusetts Institute of Technology; collaborators"
+  venue: "Journal of Chemical Information and Modeling 59(8), 3370-3388"
+  year: 2019
+  doi: "10.1021/acs.jcim.9b00237"
+  url: "https://pubs.acs.org/doi/10.1021/acs.jcim.9b00237"
+code: {repo: "https://github.com/chemprop/chemprop", package: "chemprop", docs: "https://chemprop.readthedocs.io/"}
+license: {spdx: "MIT", source: "PyPI metadata for chemprop 2.3.1"}
+inputs: [SMILES, "reaction SMILES", "CSV of labelled molecules for training"]
+outputs: ["trained model predictions (any trained property)", "learned molecular embeddings"]
+domain: [molecular property prediction, QSAR/QSPR]
+elements: "Organic chemistry"
+hardware: {minimum: "CPU for inference", recommended: "GPU for training", verified_here: "installed, not run standalone"}
+dependencies: {python: ">=3.11,<3.15", key: [torch, lightning, rdkit], isolated_env: admet}
+weights: {pretrained: false, bundled_with_package: false, note: "No general pretrained checkpoint; train on your own data or use a derived model such as ADMET-AI."}
+benchmarks: []
+limitations:
+  - "Not a ready-to-use predictor: without training data it predicts nothing."
+  - "Published comparisons depend heavily on the dataset split used."
+execution: {}
+install: {command: "uv pip install chemprop"}
+keywords: [chemprop, dmpnn, qsar, property prediction, training framework, graph neural network]
+metadata_sources:
+  - "https://pubs.acs.org/doi/10.1021/acs.jcim.9b00237"
+  - "https://pypi.org/pypi/chemprop/json (accessed 2026-12-09)"

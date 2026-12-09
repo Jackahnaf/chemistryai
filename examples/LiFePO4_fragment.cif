@@ -1,0 +1,25 @@
+data_LiCoO2_R-3m_conventional_subset
+_cell_length_a 2.851
+_cell_length_b 2.851
+_cell_length_c 14.07
+_cell_angle_alpha 90
+_cell_angle_beta 90
+_cell_angle_gamma 120
+_symmetry_space_group_name_H-M "P 1"
+loop_
+_atom_site_label
+_atom_site_fract_x
+_atom_site_fract_y
+_atom_site_fract_z
+Li 0.0 0.0 0.0
+Li 0.3333 0.6667 0.3333
+Li 0.6667 0.3333 0.6667
+Co 0.0 0.0 0.5
+Co 0.3333 0.6667 0.8333
+Co 0.6667 0.3333 0.1667
+O 0.0 0.0 0.2604
+O 0.0 0.0 0.7396
+O 0.3333 0.6667 0.5937
+O 0.3333 0.6667 0.0729
+O 0.6667 0.3333 0.9271
+O 0.6667 0.3333 0.4063

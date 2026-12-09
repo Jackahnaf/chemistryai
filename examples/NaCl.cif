@@ -1,0 +1,22 @@
+data_NaCl
+_cell_length_a 5.692
+_cell_length_b 5.692
+_cell_length_c 5.692
+_cell_angle_alpha 90
+_cell_angle_beta 90
+_cell_angle_gamma 90
+_symmetry_space_group_name_H-M "P 1"
+loop_
+_atom_site_label
+_atom_site_fract_x
+_atom_site_fract_y
+_atom_site_fract_z
+Na 0.0 0.0 0.0
+Na 0.0 0.5 0.5
+Na 0.5 0.0 0.5
+Na 0.5 0.5 0.0
+Cl 0.5 0.5 0.5
+Cl 0.5 0.0 0.0
+Cl 0.0 0.5 0.0
+Cl 0.0 0.0 0.5
+
