@@ -28,7 +28,9 @@ mkenv sevenn    sevenn rdkit
 mkenv mattersim mattersim rdkit
 mkenv matgl     "matgl==2.2.1" rdkit
 mkenv ani       torchani ase rdkit
-mkenv pyscf     pyscf ase rdkit numpy
+# PySCF 2.10+ has no macOS arm64 wheel, so it would compile from source and fail there.
+# 2.9.0 is the newest release with a macOS wheel.
+if [ "$(uname -s)" = "Darwin" ]; then mkenv pyscf pyscf==2.9.0 ase rdkit numpy; else mkenv pyscf pyscf ase rdkit numpy; fi
 mkenv admet     admet-ai
 mkenv rxn       rxnmapper rdkit
 
