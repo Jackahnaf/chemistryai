@@ -6,11 +6,15 @@ cd "$(dirname "$0")/.."
 PY=${CHEMISTRYAI_PYTHON:-3.11}
 command -v uv >/dev/null || { echo "uv is required: https://docs.astral.sh/uv/  (or adapt this script to python -m venv + pip)"; exit 1; }
 
+# The envs/specs freezes were generated on Linux and contain CUDA wheels that do not exist
+# on macOS, so pinned installs are on by default only on Linux. Override with CHEMISTRYAI_PINNED=0/1.
+if [ "$(uname -s)" = "Darwin" ]; then PINNED_DEFAULT=0; else PINNED_DEFAULT=1; fi
+
 mkenv () {                       # mkenv <name> <packages...>
   local name=$1; shift
   echo "=== envs/$name"
   uv venv "envs/$name" --python "$PY" -q
-  if [ -f "envs/specs/$name.txt" ] && [ "${CHEMISTRYAI_PINNED:-1}" = "1" ]; then
+  if [ -f "envs/specs/$name.txt" ] && [ "${CHEMISTRYAI_PINNED:-$PINNED_DEFAULT}" = "1" ]; then
     uv pip install --python "envs/$name/bin/python" -r "envs/specs/$name.txt" -q
   else
     uv pip install --python "envs/$name/bin/python" "$@" -q
