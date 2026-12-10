@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChemistryAI workspace demo</title>
+<meta name="claude:search" content="An interactive demo of ChemistryAI, a computational materials science workspace for metal-organic frameworks. Pick or upload a CIF crystal structure, run several models side by side, see where they disagree, read model spec cards with benchmarks and limitations, log lab measurements to score predictions, and keep reproducible run manifests. Looks like a clean black, white and mint lab software app with a rotating crystal viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: lab software a materials group would trust on day one
+   IDEA a crystallographer's bench: structure on the left, the models' verdicts lined up on one axis on the right
+   PICTURE a draggable 3D unit cell, and a shared number line where each model drops its prediction
+   COLOUR black and white, one mint field holding the structure, signal orange only for disagreement and warnings
+   TYPE Space Grotesk 700 for titles and figures, Inter for text
+   LAYOUT laptop: structure column | run + comparison column; phone: title, structure, controls, results */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#e2e2e2,#2a2a2a);--panel:light-dark(#f6f6f6,#151515);--mint:light-dark(#b8f5d0,#123d27);--mintink:light-dark(#0b5a33,#b8f5d0);--warn:light-dark(#d9480f,#ff7a45);--warnbg:light-dark(#fff1ea,#2a160d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-num{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}
+h2{font-size:24px}
+h3{font-size:18px}
+p{margin:.4em 0}
+a{color:inherit}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--bg)}
+button.pri{background:var(--ink);color:var(--bg)}
+button:hover{background:var(--panel)}
+button.pri:hover{opacity:.88;background:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--mintink);outline-offset:2px}
+select,input[type=number],input[type=text]{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.brand{font:700 20px "Space Grotesk",sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.brand i{width:18px;height:18px;border:3px solid var(--ink);transform:rotate(45deg);display:inline-block;background:var(--mint)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{text-decoration:none;padding:10px 12px;border-radius:8px;color:var(--mute);font-weight:500}
+nav a[aria-current=page]{color:var(--ink);background:var(--panel)}
+.demo{margin-left:auto;font-size:13px;color:var(--warn);background:var(--warnbg);padding:6px 10px;border-radius:999px}
+.view{display:none}
+.view.on{display:block}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.ws{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0;min-height:calc(100svh - 70px)}
+.left{background:var(--mint);padding:clamp(20px,3vw,32px) max(3vw,16px);display:flex;flex-direction:column;gap:14px}
+.right{padding:clamp(20px,3vw,32px) max(3vw,16px);display:flex;flex-direction:column;gap:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);background:transparent;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.viewer{position:relative;aspect-ratio:1/1;max-height:420px;width:100%;border-radius:12px;background:color-mix(in srgb,var(--bg) 55%,var(--mint));cursor:grab;touch-action:none}
+.viewer canvas{position:absolute;inset:0;width:100%;height:100%}
+.vcap{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute)}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:8px 16px;font-size:14px}
+.meta b{display:block;font:700 18px "Space Grotesk",sans-serif}
+.drop{border:1.5px dashed color-mix(in srgb,var(--ink) 40%,transparent);border-radius:12px;padding:14px;font-size:14px;text-align:center}
+.drop.hot{background:var(--bg)}
+.drop label{text-decoration:underline;cursor:pointer;font-weight:600}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.mlist{display:grid;gap:8px}
+.mi{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;min-height:56px}
+.mi input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+.mi .nm{font-weight:600}
+.mi small{display:block;color:var(--mute);font-size:13px}
+.mi .hw{margin-left:auto;font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}
+.jobs{display:grid;gap:6px;font-size:14px}
+.job{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:10px;align-items:center}
+.pbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ink);width:0;transition:width .2s linear}
+.res{border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:14px}
+.verdict{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;font-size:15px}
+.verdict.bad{background:var(--warnbg)}
+.verdict.ok{background:var(--mint)}
+.verdict b{font-family:"Space Grotesk",sans-serif}
+.strip{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr) max-content;gap:6px 14px;align-items:center;font-size:14px}
+.track{position:relative;height:28px;border-bottom:1px solid var(--line)}
+.dot{position:absolute;top:7px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ink)}
+.dot.w{background:var(--warn)}
+.meas{position:absolute;top:0;bottom:-1px;width:2px;margin-left:-1px;background:var(--mintink)}
+.num{font:700 16px "Space Grotesk",sans-serif;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.warns{display:grid;gap:6px;font-size:14px;margin:0;padding:0;list-style:none}
+.warns li{padding-left:18px;position:relative}
+.warns li::before{content:"";position:absolute;left:2px;top:.55em;width:8px;height:8px;background:var(--warn);transform:rotate(45deg)}
+.note{font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);border:1px dashed var(--line);border-radius:12px;padding:24px;text-align:center}
+.hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-top:18px}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.card dl{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 12px;margin:0;font-size:14px}
+.card dt{color:var(--mute)}
+.card dd{margin:0}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--panel)}
+.tag.g{background:var(--mint);color:var(--mintink)}
+.tag.w{background:var(--warnbg);color:var(--warn)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:18px}
+.fig{position:relative;min-height:340px;border:1px solid var(--line);border-radius:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+pre{overflow-x:auto;background:var(--panel);padding:14px;border-radius:10px;font-size:13px;margin:0}
+.runs{display:grid;gap:8px}
+.run{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;text-align:left;background:var(--bg);min-height:56px}
+.run[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}
+.run small{color:var(--mute);grid-column:1/-1}
+.lead{max-width:62ch;color:var(--mute)}
+@media(max-width:900px){.ws{grid-template-columns:minmax(0,1fr);min-height:0}.two{grid-template-columns:minmax(0,1fr)}.viewer{max-height:340px}}
+@media(max-width:600px){.demo{margin-left:0}.strip{grid-template-columns:minmax(0,1fr) max-content}.strip .track{grid-column:1/-1;order:3}.job{grid-template-columns:minmax(0,1fr) 70px}.job span:last-child{display:none}.mi .hw{display:none}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){.pbar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i>ChemistryAI</div>
+  <nav aria-label="Sections">
+    <a href="#workspace" data-v="workspace">Workspace</a>
+    <a href="#hub" data-v="hub">Model hub</a>
+    <a href="#validate" data-v="validate">Validate</a>
+    <a href="#projects" data-v="projects">Projects</a>
+  </nav>
+  <span class="demo">Demo: model outputs are simulated, no calculations run</span>
+</header>
+
+<main>
+<section class="view" id="v-workspace">
+  <div class="ws">
+    <div class="left">
+      <h1>CO₂ capture screen</h1>
+      <p style="margin:0">Project: low-pressure CO₂ sorbents. Pick a framework or drop in your own CIF.</p>
+      <div class="chips" id="slist"></div>
+      <div class="viewer" id="viewer"><canvas id="cv"></canvas><span class="vcap" id="vcap">Drag to rotate</span></div>
+      <div class="meta" id="smeta"></div>
+      <div class="drop" id="drop">Drop a .cif file here or <label for="cif">browse</label><input type="file" id="cif" accept=".cif,text/plain"><div class="note" id="cifmsg">Parsed in your browser: cell, formula and atom positions.</div></div>
+    </div>
+    <div class="right">
+      <div class="row">
+        <div class="fld" style="flex:1 1 14em"><label for="task">Task</label><select id="task"></select></div>
+        <div class="fld" id="pwrap"></div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:8px">Compatible models</h3>
+        <div class="mlist" id="mlist"></div>
+      </div>
+      <div class="row"><button class="pri" id="runb">Run selected models</button><span class="note" id="runnote"></span></div>
+      <div class="jobs" id="jobs"></div>
+      <div id="result"><div class="empty">Results line up here on one shared axis, with disagreement flagged.</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="view band" id="v-hub">
+  <h1>Model hub</h1>
+  <p class="lead">Every model ships with the same spec: what it predicts, what it needs, where it is trustworthy, and whether its published numbers were reproduced on the platform.</p>
+  <div class="chips" id="hubf" style="margin-top:14px"></div>
+  <div class="hub" id="hubl"></div>
+  <p class="note" style="margin-top:14px">Benchmark figures are approximate published values for illustration; licences and versions must be verified against each repository before launch. "Lab GBR" is a made-up private model showing how a group's own model sits beside public ones.</p>
+</section>
+
+<section class="view band" id="v-validate">
+  <h1 id="vtitle">Predictions vs. your measurements</h1>
+  <p class="lead">Log what you measured in the lab. Every prediction for that structure is scored against it, so the group learns which model to trust for which chemistry.</p>
+  <div class="two">
+    <div>
+      <div class="fig" id="parity"><svg id="psvg"></svg></div>
+      <p class="note">CO₂ uptake at 0.15 bar, 298 K, mmol/g. Diagonal = perfect prediction. Sample measurements, not literature values.</p>
+    </div>
+    <div style="display:grid;gap:18px;align-content:start">
+      <div class="scroll"><table id="mae"></table></div>
+      <form id="mform" class="row" style="border:1px solid var(--line);border-radius:12px;padding:14px">
+        <div class="fld"><label for="mstruct">Structure</label><select id="mstruct"></select></div>
+        <div class="fld"><label for="mval">Measured CO₂ (mmol/g)</label><input type="number" id="mval" step="0.01" min="0" style="width:9em" required></div>
+        <button class="pri" type="submit">Add measurement</button>
+        <button type="button" id="mreset">Reset sample</button>
+      </form>
+      <div class="scroll"><table id="mtab"></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="view band" id="v-projects">
+  <h1>Run history</h1>
+  <p class="lead">Each run is stored with the structure fingerprint, parameters, model versions, containers and outputs, so anyone in the group can reproduce or cite it.</p>
+  <div class="two">
+    <div class="runs" id="runs"></div>
+    <div style="display:grid;gap:10px;align-content:start">
+      <div class="row"><h3 style="flex:1">Reproducibility manifest</h3><button id="copyb">Copy JSON</button></div>
+      <pre id="mani">Select a run.</pre>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const jit=(s,amp)=>((hash(s)%1000)/1000*2-1)*amp;
+
+const STRUCTS=[
+ {id:'mof5',name:'MOF-5',formula:'Zn₄O(BDC)₃',sg:'Fm-3m',a:25.83,metal:'Zn',atoms:424,el:['Zn','O','C','H']},
+ {id:'hkust1',name:'HKUST-1',formula:'Cu₃(BTC)₂',sg:'Fm-3m',a:26.34,metal:'Cu',atoms:624,el:['Cu','O','C','H']},
+ {id:'uio66',name:'UiO-66',formula:'Zr₆O₄(OH)₄(BDC)₆',sg:'Fm-3m',a:20.75,metal:'Zr',atoms:456,el:['Zr','O','C','H']},
+ {id:'zif8',name:'ZIF-8',formula:'Zn(mIm)₂',sg:'I-43m',a:16.99,metal:'Zn',atoms:276,el:['Zn','N','C','H']},
+ {id:'mgmof74',name:'Mg-MOF-74',formula:'Mg₂(dobdc)',sg:'R-3',a:25.9,metal:'Mg',atoms:162,el:['Mg','O','C','H'],oms:true}
+];
+const BASE={relax:{mof5:-5.92,hkust1:-5.61,uio66:-6.84,zif8:-5.48,mgmof74:-6.10},geom:{mof5:3600,hkust1:2100,uio66:1250,zif8:1700,mgmof74:1450},co2:{mof5:.30,hkust1:1.2,uio66:.60,zif8:.12,mgmof74:5.0}};
+const TASKS={
+ relax:{name:'Relax structure and total energy',unit:'eV/atom',dp:3,param:{k:'fmax',label:'Force tolerance (eV/Å)',v:.05,step:.01},abs:.05},
+ geom:{name:'Accessible surface area',unit:'m²/g',dp:0,param:{k:'probe',label:'Probe radius (Å)',v:1.86,step:.05},rel:.15},
+ co2:{name:'CO₂ uptake, 0.15 bar',unit:'mmol/g',dp:2,param:{k:'T',label:'Temperature (K)',v:298,step:5},rel:.25}
+};
+const MODELS={
+ chgnet:{name:'CHGNet',ver:'0.3.0',task:'relax',kind:'Universal ML interatomic potential',img:'chgnet:0.3.0-py3.10',hw:'CPU · 2 GB',secs:1.6,inputs:'CIF, POSCAR, ASE Atoms',outputs:'Energy, forces, stress, magnetic moments',lic:'Open source (verify)',pub:'Matbench Discovery F1 ≈ 0.61',ind:'MOF relaxation set: in progress',app:'Inorganic crystals like Materials Project; MOFs only sparsely represented in training data',lim:'Inherits PBE/PBE+U errors; no dispersion by default, which matters for MOFs',repro:'Reproduced',paper:'Deng et al., Nat. Mach. Intell. 2023',off:0,dv:1.2},
+ mace:{name:'MACE-MP-0',ver:'medium',task:'relax',kind:'Foundation ML interatomic potential',img:'mace-torch:0.3-mp0',hw:'GPU preferred · 4 GB',secs:2.2,inputs:'CIF, XYZ, ASE Atoms',outputs:'Energy, forces, stress',lic:'Open source (verify)',pub:'Matbench Discovery F1 ≈ 0.67',ind:'MOF relaxation set: in progress',app:'Broad inorganic chemistry; D3 dispersion add-on available',lim:'Softened potential energy surface; check large volume changes',repro:'Reproduced',paper:'Batatia et al., arXiv 2023',off:-.03,dv:.8},
+ m3gnet:{name:'M3GNet (MatGL)',ver:'MatGL 1.x',task:'relax',kind:'Graph neural network potential',img:'matgl:1.1-m3gnet',hw:'CPU · 2 GB',secs:1.3,inputs:'CIF, pymatgen Structure',outputs:'Energy, forces, stress',lic:'Open source (verify)',pub:'Matbench Discovery F1 ≈ 0.57',ind:'Not yet benchmarked on MOFs',app:'Inorganic crystals; older universal potential',lim:'Lower stability-classification accuracy than newer potentials',repro:'Partially reproduced',paper:'Chen & Ong, Nat. Comput. Sci. 2022',off:.05,dv:2.5},
+ zeopp:{name:'Zeo++',ver:'0.3',task:'geom',kind:'Geometric pore analysis',img:'zeopp:0.3',hw:'CPU · <1 GB',secs:.8,inputs:'CIF',outputs:'Surface area, pore volume, pore diameters',lic:'Free for research (verify)',pub:'Deterministic geometry; no fitted error',ind:'Matches CoRE MOF reference values',app:'Any rigid porous crystal',lim:'Rigid framework; result depends on probe radius and atomic radii',repro:'Reproduced',paper:'Willems et al., Micropor. Mesopor. Mater. 2012',f:1},
+ poreblazer:{name:'PoreBlazer',ver:'4.0',task:'geom',kind:'Geometric pore analysis',img:'poreblazer:4.0',hw:'CPU · <1 GB',secs:1.0,inputs:'CIF, XYZ',outputs:'Surface area, pore size distribution',lic:'Open source (verify)',pub:'Deterministic geometry; no fitted error',ind:'Cross-checked with Zeo++',app:'Any rigid porous crystal',lim:'Different surface definition than Zeo++, so values differ systematically',repro:'Reproduced',paper:'Sarkisov et al., Chem. Mater. 2020',f:.94},
+ raspa_eq:{name:'RASPA · EQeq charges',ver:'2.0.47',task:'co2',kind:'GCMC adsorption simulation',img:'raspa:2.0.47',hw:'CPU · 8 cores · ~1 h',secs:3.0,inputs:'CIF + force field + charges',outputs:'Uptake, heat of adsorption, isotherms',lic:'Open source (verify)',pub:'Physics-based; accuracy set by force field',ind:'CO₂ in CoRE subset: in progress',app:'Frameworks without strong chemisorption',lim:'Generic force fields underpredict CO₂ at open metal sites',repro:'Reproduced',paper:'Dubbeldam et al., Mol. Simul. 2016',f:.9,oms:1.7},
+ raspa_ddec:{name:'RASPA · DDEC charges',ver:'2.0.47',task:'co2',kind:'GCMC with DFT-derived charges',img:'raspa:2.0.47 + cp2k-ddec',hw:'Cluster · DFT charges first',secs:3.6,inputs:'CIF + DFT charge density',outputs:'Uptake, heat of adsorption',lic:'Open source (verify)',pub:'More accurate electrostatics than EQeq',ind:'CO₂ in CoRE subset: in progress',app:'Polar frameworks where electrostatics dominate',lim:'Still misses metal-CO₂ orbital interactions; needs a DFT step',repro:'Partially reproduced',paper:'Dubbeldam et al., Mol. Simul. 2016',f:1.05,oms:2.6},
+ gbr:{name:'Lab GBR (private)',ver:'v3 · trained Nov',task:'co2',kind:'Descriptor ML: mofdscribe features + boosting',img:'lab-gbr:v3 (private)',hw:'CPU · seconds',secs:.7,inputs:'CIF → mofdscribe descriptors',outputs:'Uptake with prediction interval',lic:'Private to your lab',pub:'Cross-validated MAE ≈ 0.4 mmol/g (sample)',ind:'Scored against your measurements in Validate',app:'MOFs similar to its training set',lim:'Extrapolates poorly to new chemistry; overpredicts low uptakes',repro:'Your model',paper:'Built on mofdscribe (Jablonka et al., ACS Cent. Sci. 2023)',f:1,oms:4.1}
+};
+
+let structs=STRUCTS.slice();
+let cur='mgmof74', task='co2', running=false, last=null;
+let runs=store.get('chemai.runs.v1',[]);
+const SAMPLE_MEAS=[{s:'mgmof74',v:5.2},{s:'hkust1',v:1.1},{s:'uio66',v:.55},{s:'zif8',v:.10},{s:'mof5',v:.25}];
+let meas=store.get('chemai.meas.v1',SAMPLE_MEAS);
+const sel={};
+for(const t in TASKS)sel[t]=Object.keys(MODELS).filter(m=>MODELS[m].task===t);
+const S=id=>structs.find(x=>x.id===id);
+
+function predict(sid,mid,t,p){
+  const m=MODELS[mid],s=S(sid),w=[];
+  const base=s.up?(t==='relax'?-5.5-(hash(sid)%100)/100:t==='geom'?800+hash(sid)%2200:.2+(hash(sid)%300)/100):BASE[t][sid];
+  let v,uncert=null;
+  if(t==='relax'){v=base+m.off+jit(sid+mid,.015);if(sid==='zif8')w.push('ZIF-8 is flexible (gate opening): one relaxed structure may not represent it under gas loading.');}
+  if(t==='geom'){v=base*m.f*(1-(p-1.86)*.35)*(1+jit(sid+mid,.02));}
+  if(t==='co2'){v=(s.oms?m.oms:base*m.f)*Math.exp(-(p-298)/40)*(1+jit(sid+mid,.04));
+    if(mid==='gbr'&&base<.4&&!s.oms)v+=.18;
+    if(mid==='gbr')uncert=Math.max(.15,v*.25);
+    if(s.oms&&mid!=='gbr')w.push('Open Mg²⁺ sites bind CO₂ strongly; generic force fields are known to underpredict this.');}
+  if(s.up){if(mid==='gbr')w.push('Uploaded structure is outside the training set; prediction is an extrapolation.');
+    const odd=s.el.filter(e=>!['H','C','N','O','Zn','Cu','Zr','Mg','Co','Ni','Fe','Al','Cr'].includes(e));
+    if(odd.length&&t==='relax')w.push('Elements '+odd.join(', ')+' are rare in training data.');}
+  if(mid==='m3gnet')w.push('Older potential with lower benchmark accuracy than CHGNet or MACE.');
+  return {v,uncert,w};
+}
+
+/* ---------- workspace UI ---------- */
+function renderStructs(){
+  $('#slist').innerHTML=structs.map(s=>`<button class="chip" aria-pressed="${s.id===cur}" data-s="${esc(s.id)}">${esc(s.name)}</button>`).join('');
+  const s=S(cur);
+  $('#smeta').innerHTML=[['Formula',s.formula],['Space group',s.sg],['Cell a',s.a?(+s.a).toFixed(2)+' Å':'n/a'],['Atoms in cell',s.atoms]].map(([k,v])=>`<div>${k}<b>${esc(v)}</b></div>`).join('');
+  $('#vcap').textContent=s.up?'Atom positions from your CIF · drag to rotate':'Schematic framework · drag to rotate';
+  geom=buildGeom(s);draw();
+}
+function renderTask(){
+  $('#task').innerHTML=Object.entries(TASKS).map(([k,t])=>`<option value="${k}"${k===task?' selected':''}>${t.name}</option>`).join('');
+  const p=TASKS[task].param;
+  $('#pwrap').innerHTML=`<label for="pval">${p.label}</label><input type="number" id="pval" value="${p.v}" step="${p.step}" style="width:8em">`;
+  $('#mlist').innerHTML=Object.entries(MODELS).filter(([,m])=>m.task===task).map(([k,m])=>`<label class="mi"><input type="checkbox" data-m="${k}"${sel[task].includes(k)?' checked':''}><span><span class="nm">${esc(m.name)}</span><small>${esc(m.kind)} · ${esc(m.ver)}</small></span><span class="hw">${esc(m.hw)}</span></label>`).join('');
+}
+$('#slist').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;cur=b.dataset.s;renderStructs();});
+$('#task').addEventListener('change',e=>{task=e.target.value;renderTask();$('#result').innerHTML='<div class="empty">Run the selected models to compare them.</div>';$('#jobs').innerHTML='';});
+$('#mlist').addEventListener('change',e=>{const k=e.target.dataset.m;if(!k)return;sel[task]=e.target.checked?[...sel[task],k]:sel[task].filter(x=>x!==k);});
+
+$('#runb').addEventListener('click',()=>{
+  if(running)return;
+  const ms=sel[task].slice();
+  if(!ms.length){$('#runnote').textContent='Pick at least one model.';return;}
+  const p=parseFloat($('#pval').value)||TASKS[task].param.v;
+  running=true;$('#runnote').textContent='Launching '+ms.length+' isolated containers…';
+  $('#jobs').innerHTML=ms.map(k=>`<div class="job"><span>${esc(MODELS[k].name)}</span><div class="pbar"><i id="pb-${k}"></i></div><span class="note" id="js-${k}">${esc(MODELS[k].img)}</span></div>`).join('');
+  const t0=performance.now(),sid=cur,tk=task;
+  const tick=()=>{const el=(performance.now()-t0)/1000;let done=true;
+    for(const k of ms){const f=Math.min(1,el/MODELS[k].secs);$('#pb-'+k).style.width=(f*100)+'%';if(f<1)done=false;else $('#js-'+k).textContent='done';}
+    if(!done)return requestAnimationFrame(tick);
+    running=false;$('#runnote').textContent='';finish(sid,tk,ms,p);};
+  requestAnimationFrame(tick);
+});
+
+function finish(sid,tk,ms,p,save=true){
+  const out=ms.map(k=>({m:k,...predict(sid,k,tk,p)}));
+  const s=S(sid),t=TASKS[tk];
+  const run={id:'run-'+Date.now().toString(36),at:new Date().toLocaleString(),structure:{name:s.name,formula:s.formula,fingerprint:'sha1:'+hash(s.name+s.atoms+s.a).toString(16).padStart(8,'0'),source:s.up?'uploaded CIF':'library'},task:t.name,params:{[t.param.k]:p},models:ms.map(k=>({name:MODELS[k].name,version:MODELS[k].ver,container:MODELS[k].img})),outputs:out.map(o=>({model:MODELS[o.m].name,value:+o.v.toFixed(t.dp+1),unit:t.unit,interval:o.uncert?+o.uncert.toFixed(2):null,warnings:o.w})),simulated:true};
+  if(save){runs.unshift(run);runs=runs.slice(0,30);store.set('chemai.runs.v1',runs);}
+  last={sid,tk,out,p,rid:save?run.id:null};renderResult();renderRuns();renderValidate();
+}
+
+function renderResult(){
+  if(!last)return;
+  const {sid,tk,out}=last,t=TASKS[tk],s=S(sid);
+  const vals=out.map(o=>o.v),mean=vals.reduce((a,b)=>a+b,0)/vals.length;
+  const mz=tk==='co2'?meas.filter(x=>x.s===sid):[];
+  const all=vals.concat(mz.map(x=>x.v),out.filter(o=>o.uncert).flatMap(o=>[o.v-o.uncert,o.v+o.uncert]));
+  let lo=Math.min(...all),hi=Math.max(...all);const pad=(hi-lo||Math.abs(hi)*.1||1)*.15;lo-=pad;hi+=pad;
+  const X=v=>((v-lo)/(hi-lo)*100).toFixed(2);
+  const spread=Math.max(...vals)-Math.min(...vals);
+  const bad=out.length>1&&(t.abs?spread>t.abs:spread/Math.abs(mean)>t.rel);
+  const sp=t.abs?(spread*1000).toFixed(0)+' meV/atom':(spread/Math.abs(mean)*100).toFixed(0)+'%';
+  let verdict;
+  if(out.length<2)verdict=`<div class="verdict ok"><span>Only one model ran, so there is nothing to compare. Add another compatible model to check this result.</span></div>`;
+  else if(bad)verdict=`<div class="verdict bad"><span><b>Models disagree by ${sp}.</b> Treat this as a question for experiment or a higher-level method, not as an answer.</span></div>`;
+  else verdict=`<div class="verdict ok"><span><b>Models agree within ${sp}.</b> Agreement is not accuracy: they may share the same bias.${mz.length?'':' No lab measurement yet for this structure.'}</span></div>`;
+  const rows=out.map(o=>{const m=MODELS[o.m];const band=o.uncert?`<span style="position:absolute;top:12px;height:4px;background:color-mix(in srgb,var(--ink) 25%,transparent);left:${X(o.v-o.uncert)}%;width:${(X(o.v+o.uncert)-X(o.v-o.uncert)).toFixed(2)}%"></span>`:'';
+    return `<span>${esc(m.name)}<br><span class="note">${esc(m.ver)}</span></span><div class="track">${band}${mz.map(x=>`<span class="meas" style="left:${X(x.v)}%"></span>`).join('')}<span class="dot${o.w.length?' w':''}" style="left:${X(o.v)}%" title="${o.v.toFixed(t.dp)}"></span></div><span class="num">${o.v.toFixed(t.dp)}${o.uncert?' ±'+o.uncert.toFixed(2):''}</span>`;}).join('');
+  const warns=[...new Set(out.flatMap(o=>o.w.map(w=>MODELS[o.m].name+': '+w)))];
+  $('#result').innerHTML=`<div class="res"><div class="row" style="justify-content:space-between"><h2>${esc(t.name)} · ${esc(s.name)}</h2><span class="note">${esc(t.unit)} · ${esc(t.param.label)} ${esc(last.p)}</span></div>${verdict}<div class="strip">${rows}</div>${mz.length?`<p class="note"><span style="display:inline-block;width:2px;height:12px;background:var(--mintink);vertical-align:middle"></span> Your lab measured ${mz.map(x=>x.v.toFixed(2)).join(', ')} ${esc(t.unit)} (see Validate)</p>`:''}${warns.length?`<ul class="warns">${warns.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}<p class="note">${last.rid?'Saved to Projects as '+esc(last.rid)+' with inputs, versions and containers. ':''}Values are simulated for this demo.</p></div>`;
+}
+
+/* ---------- CIF upload ---------- */
+function num(x){return parseFloat(String(x).replace(/\(.*\)/,''))}
+function parseCIF(txt,fname){
+  const g=k=>{const m=txt.match(new RegExp('^\\s*'+k+'\\s+(\\S+)','m'));return m?num(m[1]):null};
+  const cell={a:g('_cell_length_a'),b:g('_cell_length_b'),c:g('_cell_length_c'),al:g('_cell_angle_alpha')||90,be:g('_cell_angle_beta')||90,ga:g('_cell_angle_gamma')||90};
+  if(!cell.a)throw new Error('No _cell_length_a found');
+  const lines=txt.split(/\r?\n/);let atoms=[];
+  for(let i=0;i<lines.length;i++){if(lines[i].trim()!=='loop_')continue;const h=[];let j=i+1;
+    while(j<lines.length&&lines[j].trim().startsWith('_')){h.push(lines[j].trim().split(/\s+/)[0]);j++;}
+    const ix=h.indexOf('_atom_site_fract_x');if(ix<0)continue;
+    const iy=h.indexOf('_atom_site_fract_y'),iz=h.indexOf('_atom_site_fract_z'),it=h.indexOf('_atom_site_type_symbol'),il=h.indexOf('_atom_site_label');
+    for(;j<lines.length;j++){const L=lines[j].trim();if(!L||L.startsWith('_')||L==='loop_'||L.startsWith('#'))break;const f=L.split(/\s+/);if(f.length<h.length)continue;
+      const el=((it>=0?f[it]:f[il])||'X').match(/^[A-Z][a-z]?/);atoms.push({e:el?el[0]:'X',x:num(f[ix]),y:num(f[iy]),z:num(f[iz])});}
+    break;}
+  atoms=atoms.filter(a=>isFinite(a.x)&&isFinite(a.y)&&isFinite(a.z));
+  const cnt={};atoms.forEach(a=>cnt[a.e]=(cnt[a.e]||0)+1);
+  const formula=Object.entries(cnt).map(([e,n])=>e+n).join(' ')||'unknown';
+  const sg=(txt.match(/^\s*_symmetry_space_group_name_H-M\s+['"]?([^'"\n]+)/m)||txt.match(/^\s*_space_group_name_H-M_alt\s+['"]?([^'"\n]+)/m)||[])[1];
+  return {id:'up-'+hash(txt).toString(36),name:fname.replace(/\.cif$/i,'').slice(0,24),formula,sg:sg?sg.trim():'n/a',a:cell.a,cell,atomsXYZ:atoms,atoms:atoms.length+' (asym. unit)',el:Object.keys(cnt),up:true};
+}
+function loadFile(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const s=parseCIF(String(r.result),f.name);structs=structs.filter(x=>x.id!==s.id).concat(s);cur=s.id;renderStructs();renderMstruct();$('#cifmsg').textContent=`Loaded ${s.name}: ${s.atomsXYZ.length} atom sites, ${s.el.length} elements.`;}catch(err){$('#cifmsg').textContent='Could not read that CIF: '+err.message;}};r.readAsText(f);}
+$('#cif').addEventListener('change',e=>loadFile(e.target.files[0]));
+const dz=$('#drop');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('hot')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('hot'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('hot');loadFile(e.dataTransfer.files[0])});
+
+/* ---------- 3D viewer ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');let geom=null,rx=-.45,ry=.6,drag=null;
+const ECOL={Zn:'#7d80b0',Cu:'#c8802c',Zr:'#3a9e9e',Mg:'#2fbf4f',O:'#e0352b',N:'#2f5bd8',H:'#d8d8d8',C:null};
+function buildGeom(s){
+  const pts=[],bonds=[];
+  if(s.up){const c=s.cell,d=Math.PI/180,ca=Math.cos(c.al*d),cb=Math.cos(c.be*d),cg=Math.cos(c.ga*d),sg=Math.sin(c.ga*d);
+    const vol=Math.sqrt(Math.max(1e-6,1-ca*ca-cb*cb-cg*cg+2*ca*cb*cg));
+    const M=(x,y,z)=>[c.a*x+c.b*cg*y+c.c*cb*z,c.b*sg*y+c.c*(ca-cb*cg)/sg*z,c.c*vol/sg*z];
+    const mx=Math.max(c.a,c.b,c.c);const ctr=M(.5,.5,.5);
+    const P=(x,y,z)=>{const v=M(x,y,z);return [(v[0]-ctr[0])/mx*2,(v[1]-ctr[1])/mx*2,(v[2]-ctr[2])/mx*2]};
+    s.atomsXYZ.slice(0,1500).forEach(a=>{const [x,y,z]=P(((a.x%1)+1)%1,((a.y%1)+1)%1,((a.z%1)+1)%1);pts.push({x,y,z,e:a.e,r:a.e==='H'?.5:['C','N','O'].includes(a.e)?.8:1.4})});
+    const C=[[0,0,0],[1,0,0],[0,1,0],[0,0,1],[1,1,0],[1,0,1],[0,1,1],[1,1,1]].map(v=>P(...v));
+    [[0,1],[0,2],[0,3],[1,4],[1,5],[2,4],[2,6],[3,5],[3,6],[4,7],[5,7],[6,7]].forEach(([i,j])=>bonds.push([C[i],C[j],1]));
+    return {pts,bonds};}
+  const n=s.id==='zif8'?3:2,step=2/n;
+  const nodes=[];for(let i=0;i<=n;i++)for(let j=0;j<=n;j++)for(let k=0;k<=n;k++){const p=[-1+i*step,-1+j*step,-1+k*step];nodes.push(p);pts.push({x:p[0],y:p[1],z:p[2],e:s.metal,r:2.2});}
+  const key=p=>p.map(v=>v.toFixed(2)).join();const idx=new Map(nodes.map((p,i)=>[key(p),i]));
+  nodes.forEach(p=>{[[step,0,0],[0,step,0],[0,0,step]].forEach(d=>{const q=[p[0]+d[0],p[1]+d[1],p[2]+d[2]];if(!idx.has(key(q)))return;bonds.push([p,q,0]);
+    for(let t=1;t<6;t++){const f=t/6;pts.push({x:p[0]+d[0]*f,y:p[1]+d[1]*f,z:p[2]+d[2]*f,e:t===3&&s.oms?'O':'C',r:t===1||t===5?.9:.7});}})});
+  return {pts,bonds};
+}
+function draw(){
+  if(!geom)return;const W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const ink=getComputedStyle(document.body).color,sc=Math.min(W,H)*.22,cx=W/2,cy=H/2;
+  const cX=Math.cos(rx),sX=Math.sin(rx),cY=Math.cos(ry),sY=Math.sin(ry);
+  const pr=(x,y,z)=>{const x1=x*cY+z*sY,z1=-x*sY+z*cY,y1=y*cX-z1*sX,z2=y*cX*0+y*sX+z1*cX;const f=3.2/(3.2+z2);return [cx+x1*sc*f,cy+y1*sc*f,z2,f]};
+  ctx.strokeStyle=ink;
+  geom.bonds.forEach(([a,b,cell])=>{const p=pr(...a),q=pr(...b);ctx.globalAlpha=cell?.55:.35;ctx.lineWidth=cell?1.2:2;ctx.setLineDash(cell?[4,4]:[]);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();});
+  ctx.setLineDash([]);ctx.globalAlpha=1;
+  const P=geom.pts.map(a=>{const p=pr(a.x,a.y,a.z);return {p,a}}).sort((u,v)=>v.p[2]-u.p[2]);
+  const k=Math.min(W,H)/90;
+  P.forEach(({p,a})=>{const r=Math.max(1.2,a.r*k*p[3]);ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fillStyle=ECOL[a.e]||ink;ctx.globalAlpha=.55+.45*(1-(p[2]+1.8)/3.6);ctx.fill();if(r>4){ctx.globalAlpha=.6;ctx.lineWidth=1;ctx.stroke();}});
+  ctx.globalAlpha=1;
+}
+const rm=matchMedia('(prefers-reduced-motion: reduce)');
+const vw=$('#viewer');
+vw.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];vw.setPointerCapture(e.pointerId)});
+vw.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-drag[0])*.01;rx+=(e.clientY-drag[1])*.01;drag=[e.clientX,e.clientY];draw();});
+vw.addEventListener('pointerup',()=>drag=null);
+const roV=new ResizeObserver(draw);roV.observe(vw);
+const spin=()=>{if(!drag&&!rm.matches&&cv.clientWidth){ry+=.004;draw();}requestAnimationFrame(spin)};
+requestAnimationFrame(spin);
+
+/* ---------- hub ---------- */
+let hubT='all';
+function renderHub(){
+  $('#hubf').innerHTML=[['all','All models'],...Object.entries(TASKS).map(([k,t])=>[k,t.name])].map(([k,n])=>`<button class="chip" aria-pressed="${k===hubT}" data-h="${k}">${esc(n)}</button>`).join('');
+  $('#hubl').innerHTML=Object.entries(MODELS).filter(([,m])=>hubT==='all'||m.task===hubT).map(([k,m])=>`<article class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(m.name)}</h3><span class="tag ${m.repro==='Reproduced'?'g':m.repro==='Your model'?'':'w'}">${esc(m.repro)}</span></div><p class="note" style="margin:0">${esc(m.kind)} · ${esc(m.paper)}</p><dl>${[['Task',TASKS[m.task].name],['Inputs',m.inputs],['Outputs',m.outputs],['Runs in',m.img+' · '+m.hw],['Licence',m.lic],['Published',m.pub],['Independent',m.ind],['Applies to',m.app],['Limitations',m.lim]].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></article>`).join('');
+}
+$('#hubf').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){hubT=b.dataset.h;renderHub();}});
+
+/* ---------- validate ---------- */
+const VM=['raspa_eq','raspa_ddec','gbr'],VC={raspa_eq:'var(--ink)',raspa_ddec:'var(--mintink)',gbr:'var(--warn)'};
+function renderMstruct(){$('#mstruct').innerHTML=structs.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');}
+function renderValidate(){
+  const pts=meas.filter(x=>S(x.s)).map(x=>({x,p:VM.map(m=>({m,v:predict(x.s,m,'co2',298).v}))}));
+  const mae=VM.map(m=>{const e=pts.map(r=>Math.abs(r.p.find(q=>q.m===m).v-r.x.v));const ex=pts.filter(r=>!S(r.x.s).oms).map(r=>Math.abs(r.p.find(q=>q.m===m).v-r.x.v));return {m,mae:e.length?e.reduce((a,b)=>a+b,0)/e.length:0,ex:ex.length?ex.reduce((a,b)=>a+b,0)/ex.length:0,n:e.length}});
+  const best=mae.slice().sort((a,b)=>a.mae-b.mae)[0];
+  $('#vtitle').textContent=best&&best.n?`${MODELS[best.m].name} tracks your lab best so far`:'Predictions vs. your measurements';
+  $('#mae').innerHTML=`<thead><tr><th>Model</th><th class="n">MAE, all</th><th class="n">Without open-metal sites</th><th class="n">n</th></tr></thead><tbody>${mae.map(r=>`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${VC[r.m]};margin-right:8px"></span>${esc(MODELS[r.m].name)}</td><td class="n">${r.mae.toFixed(2)}</td><td class="n">${r.ex.toFixed(2)}</td><td class="n">${r.n}</td></tr>`).join('')}</tbody><caption class="note" style="caption-side:bottom;text-align:left;padding-top:8px">mmol/g. With this few points the ranking is a hint, not a verdict; the loop gets sharper with every measurement.</caption>`;
+  $('#mtab').innerHTML=`<thead><tr><th>Structure</th><th class="n">Measured</th>${VM.map(m=>`<th class="n">${esc(MODELS[m].name.replace('RASPA · ','GCMC '))}</th>`).join('')}<th></th></tr></thead><tbody>${pts.map((r,i)=>`<tr><td>${esc(S(r.x.s).name)}</td><td class="n">${r.x.v.toFixed(2)}</td>${r.p.map(q=>`<td class="n">${q.v.toFixed(2)}</td>`).join('')}<td><button data-del="${i}" style="min-height:36px;padding:0 10px" aria-label="Remove">×</button></td></tr>`).join('')}</tbody>`;
+  const s=$('#psvg');pdraw=()=>{const W=s.clientWidth,H=s.clientHeight,L=44,R=16,T=16,B=40;const mx=Math.max(1,...pts.flatMap(r=>[r.x.v,...r.p.map(q=>q.v)]))*1.1;
+    const X=v=>L+v/mx*(W-L-R),Y=v=>H-B-v/mx*(H-T-B);const tk=[0,1,2,3,4,5,6,7,8].filter(v=>v<=mx).filter((v,i)=>W>520||i%2===0);
+    s.innerHTML=tk.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v}</text><text x="${X(v)}" y="${H-B+18}" text-anchor="middle">${v}</text>`).join('')+
+    `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(mx)}" y2="${Y(mx)}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".5"/><text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">Measured</text><text x="12" y="${T+4}" >Predicted</text>`+
+    pts.map(r=>r.p.map(q=>`<circle cx="${X(r.x.v)}" cy="${Y(q.v)}" r="6" fill="${VC[q.m]}" opacity=".9"/>`).join('')).join('')+
+    (pts.find(r=>S(r.x.s).oms)?(()=>{const r=pts.find(r=>S(r.x.s).oms);return `<text x="${X(r.x.v)-10}" y="${Y(r.x.v*.62)}" text-anchor="end">${esc(S(r.x.s).name)}: GCMC underpredicts</text>`})():'');};
+  pdraw();
+}
+let pdraw=()=>{};const roP=new ResizeObserver(()=>pdraw());roP.observe($('#psvg'));
+$('#mform').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('#mval').value);if(!(v>=0))return;meas.push({s:$('#mstruct').value,v});store.set('chemai.meas.v1',meas);$('#mval').value='';renderValidate();renderResult();});
+$('#mreset').addEventListener('click',()=>{meas=SAMPLE_MEAS.slice();store.set('chemai.meas.v1',meas);renderValidate();renderResult();});
+$('#mtab').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const live=meas.filter(x=>S(x.s));const it=live[+b.dataset.del];meas=meas.filter(x=>x!==it);store.set('chemai.meas.v1',meas);renderValidate();renderResult();});
+
+/* ---------- projects ---------- */
+let pick=0;
+function renderRuns(){
+  if(!runs.length){$('#runs').innerHTML='<div class="empty">No runs yet. Run models in the Workspace and they appear here.</div>';$('#mani').textContent='Select a run.';return;}
+  pick=Math.min(pick,runs.length-1);
+  $('#runs').innerHTML=runs.map((r,i)=>`<button class="run" aria-pressed="${i===pick}" data-r="${i}"><b>${esc(r.structure.name)} · ${esc(r.task)}</b><span class="note">${esc(r.models.length)} model${r.models.length>1?'s':''}</span><small>${esc(r.at)} · ${esc(r.id)}</small></button>`).join('');
+  $('#mani').textContent=JSON.stringify(runs[pick],null,2);
+}
+$('#runs').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){pick=+b.dataset.r;renderRuns();}});
+$('#copyb').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#mani').textContent);$('#copyb').textContent='Copied';}catch(e){$('#copyb').textContent='Copy blocked';}setTimeout(()=>$('#copyb').textContent='Copy JSON',1500);});
+
+/* ---------- routing ---------- */
+function route(){const v=(location.hash||'#workspace').slice(1);const ok=['workspace','hub','validate','projects'].includes(v)?v:'workspace';
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+ok));
+  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  if(ok==='workspace')requestAnimationFrame(draw);if(ok==='validate')renderValidate();}
+addEventListener('hashchange',route);
+
+renderStructs();renderTask();renderHub();renderMstruct();renderRuns();renderValidate();route();
+/* open mid-use: a finished comparison on Mg-MOF-74 */
+if(!runs.length){finish('mgmof74','co2',sel.co2.slice(),298);pick=0;renderRuns();}
+else{finish(cur,task,sel[task].slice(),TASKS[task].param.v,false);}
+}
+</script>
+</body>
+</html>
