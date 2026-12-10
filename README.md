@@ -4,12 +4,12 @@ A unified, queryable layer over existing computational chemistry and materials m
 Describe a scientific objective in plain language, find the models that can do it, run the
 ones that are actually installed, and compare their outputs where that is scientifically valid.
 
-This is a working prototype, not a mockup. On the machine it was built on, **20 of the 37
+This is a working prototype, not a mockup. On the machine it was built on, **all 20
 registered models execute real pretrained weights**, and `scripts/verify_integrations.py`
 runs 43 integration checks against them.
 
 ```
-Discover ──► Registry (37 models, YAML metadata) ──► Runner ──► isolated env per model
+Discover ──► Registry (20 models, YAML metadata) ──► Runner ──► isolated env per model
    │                   │                                              │
    │                   └── tasks.py: task contracts + comparable fields
    └── natural language or filters                                    └── adapters (shared interface)
@@ -19,10 +19,8 @@ Discover ──► Registry (37 models, YAML metadata) ──► Runner ──�
 
 | | |
 |---|---|
-| Models registered | **37** |
+| Models registered | **20** |
 | Executing real weights here | **20** (`working`) |
-| Partially integrated | **4** (`partial` — adapter exists, a dependency or weight download is blocked) |
-| Catalog only | **13** (`catalog-only` — metadata plus a real execution pathway) |
 | Scientific tasks | 23, in 5 categories |
 | Tasks executable here | 14 |
 
@@ -42,28 +40,14 @@ Each of those performs real work: CHGNet, MACE, SevenNet, MatterSim and TensorNe
 energies, forces and stresses, do BFGS/FIRE relaxation (with cell relaxation through
 `FrechetCellFilter`) and run short Langevin NVT MD; PySCF solves the actual SCF equations.
 
-### Models that do not run here, and why
+### Models removed for now
 
-The blockers are environmental, stated per model in the registry and surfaced in the UI:
-
-* **M3GNet (MP-2021), MEGNet (MP formation energy)** — checkpoints are serialised for the DGL
-  backend; DGL publishes no Linux wheel on PyPI and its own wheel index is not reachable from
-  this machine. Adapters are written; weights are downloaded.
-* **MOFTransformer, AiZynthFinder, ALIGNN** — the packages install, but their weights live on
-  figshare/Zenodo, which this machine's egress policy blocks.
-* **Orb v3, UMA, EquiformerV2/OMat24, GemNet-OC (OC20), Uni-Mol** — weights are on Hugging Face
-  or vendor S3 buckets (UMA is additionally gated), and all of them are unreachable here.
-* **Molecular Transformer, Yield-BERT, ASKCOS, Zeo++, RASPA2, CGCNN, Chemprop** — legacy
-  dependency stacks, multi-container services, compiled codes, or training frameworks with no
-  general pretrained checkpoint.
-
-Nothing in that list is faked. A `catalog-only` or `partial` model refuses to run and says why:
-
-```json
-{"ok": false, "error": {"kind": "not_executable",
- "message": "'Orb v3' is registered as catalog-only: ... the checkpoints are served from an
-             Orbital Materials S3 bucket that this deployment's egress policy blocks ..."}}
-```
+Models that were only `partial` or `catalog-only` (weights or dependencies unreachable from the
+build machine) have been taken out of the registry so that every listed model actually runs:
+M3GNet, MEGNet, MOFTransformer, AiZynthFinder, ALIGNN, Orb v3, UMA, EquiformerV2/OMat24,
+GemNet-OC, Uni-Mol, Molecular Transformer, Yield-BERT, ASKCOS, Zeo++, RASPA2, CGCNN and
+Chemprop. Their records are in git history (before this change) and can be restored once they
+can be run. The `partial` and `catalog-only` statuses are still supported by the registry code.
 
 ## Scientific-credibility rules the code enforces
 
@@ -71,8 +55,8 @@ Nothing in that list is faked. A `catalog-only` or `partial` model refuses to ru
    URL and an `evidence` class: `paper-reported`, `leaderboard`, `chemistryai-verified`, or
    `unverified-claim`. Models with no verified number say so instead of carrying a plausible one.
 2. **No invented outputs.** An adapter either produces the model's real output or raises; there
-   is no fallback path that synthesises a result. `tests/test_execution.py` asserts that
-   `partial` and `catalog-only` models refuse to run.
+   is no fallback path that synthesises a result. The runner refuses to execute any model whose
+   status is not `working`.
 3. **Comparison requires compatible context.** Every task declares which output fields are
    comparable and what must match first (`requires_same`: geometry, DFT reference, gas,
    pressure, temperature, seed …). If two runs disagree on any of it, the field is reported as
@@ -176,7 +160,7 @@ adapters/         model adapters; stdlib-only at import time, heavy imports lazy
   quantum.py      PySCF
   reactions.py    RXNMapper
   worker.py       JSON-line protocol, stdout protected from library chatter
-registry/models/  37 YAML model records
+registry/models/  20 YAML model records
 registry/verification/report.json   integration checks measured on this machine
 envs/specs/       pinned dependency freezes per environment
 web/              single-page UI (no build step, no framework)
@@ -197,10 +181,9 @@ See `scripts/add_model.md` for adding a model or a task — the application does
 
 ## Known gaps (Phase 2 candidates)
 
-* No model executable here for formation energy, gas adsorption, retrosynthesis, forward
-  prediction, yield or conditions — all blocked by weight hosting rather than by design. On a
-  machine with Hugging Face and figshare access, ALIGNN, MOFTransformer, AiZynthFinder, Orb and
-  UMA are each a short step from `working`.
+* No model registered for formation energy, gas adsorption, retrosynthesis, forward
+  prediction, yield, conditions, MOF property prediction or pore descriptors. Those tasks are
+  defined (and discoverable) but empty until a model is added back.
 * No GPU: large models and real MD timescales are out of reach, and MD here is capped per model.
 * No persistent run store, job queue or authentication; runs are synchronous and in-memory.
 * Natural-language parsing is a deterministic lexicon, not an LLM. It is auditable and offline,

@@ -15,7 +15,7 @@ MODELS = REG.all()
 
 
 def test_registry_loads():
-    assert len(MODELS) >= 30
+    assert len(MODELS) >= 20
 
 
 @pytest.mark.parametrize("m", MODELS, ids=lambda m: m.id)
@@ -64,9 +64,21 @@ def test_tasks_referenced_exist():
             assert t in TASKS
 
 
-def test_every_task_has_a_model():
+# Tasks whose only models were removed (not runnable on the build machine). They stay defined so
+# discovery can say "no model yet"; remove a task from this set when a model is added back.
+TASKS_WITHOUT_MODELS = {
+    "reaction.forward_prediction", "reaction.retrosynthesis", "reaction.yield_prediction",
+    "reaction.condition_prediction", "materials.formation_energy", "materials.property_prediction",
+    "materials.adsorption", "materials.catalysis", "materials.structure_descriptors",
+}
+
+
+def test_every_task_has_a_model_or_is_listed_as_empty():
     for tid in TASKS:
-        assert REG.for_task(tid), f"task {tid} has no model"
+        if tid in TASKS_WITHOUT_MODELS:
+            assert not REG.for_task(tid), f"task {tid} now has a model; drop it from TASKS_WITHOUT_MODELS"
+        else:
+            assert REG.for_task(tid), f"task {tid} has no model"
 
 
 def test_stats_consistent():

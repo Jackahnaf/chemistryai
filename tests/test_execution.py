@@ -89,17 +89,6 @@ def test_rxnmapper():
     assert ":" in r.outputs["mapped_reaction_smiles"]
 
 
-def test_catalog_only_model_refuses_to_run():
-    r = runner.run("orb-v3", "atomistic.single_point", {"structure": CIF, "format": "cif"})
-    assert not r.ok and r.error["kind"] == "not_executable"
-    assert "catalog-only" in r.error["message"]
-
-
-def test_partial_model_refuses_to_run():
-    r = runner.run("m3gnet-mp-2021", "atomistic.single_point", {"structure": CIF, "format": "cif"})
-    assert not r.ok and r.error["kind"] == "not_executable"
-
-
 def test_comparison_flags_incompatible_contexts():
     """Same task, different geometries: the comparison must refuse to compare."""
     a = runner.run("gfn2-xtb", "atomistic.single_point", {"smiles": "CCO"})
