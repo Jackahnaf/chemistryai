@@ -15,7 +15,7 @@ async function boot() {
   EXAMPLES = (await api("/api/examples")).data;
   MODELS = (await api("/api/models")).data.models;
   const s = META.stats;
-  $("#stats").textContent = `${s.total} models · ${s.working} working · ${s.partial} partial · ${s["catalog-only"]} catalog-only · ${s.tasks_covered} tasks`;
+  $("#stats").textContent = `${s.total} models · ${s.working} working${s.partial ? ` · ${s.partial} partial` : ""}${s["catalog-only"] ? ` · ${s["catalog-only"]} catalog-only` : ""} · ${s.tasks_covered} tasks`;
   buildExamples(); buildFilters(); buildRunTab(); buildCompareTab();
   document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
     document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));

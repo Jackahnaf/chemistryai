@@ -288,7 +288,8 @@ def recommend(query: str, *, limit: int = 8, registry=None, only_runnable: bool 
                  "comparison_caveat": task.comparison_caveat},
         "recommendations": [r.to_dict() for r in out],
         "comparable_now": comparable,
-        "message": None if any(r["runnable_here"] for r in [x.to_dict() for x in out]) else
+        "message": ("No model for this task can be executed on this deployment: none is registered for it yet." if not out else None)
+                   if not out or any(r["runnable_here"] for r in [x.to_dict() for x in out]) else
                    ("No model for this task can be executed on this deployment. The entries below are documented "
                     "with their real execution pathway (install command, weights location and hardware needs), and "
                     "the reason each one cannot run here is stated on its card."),
