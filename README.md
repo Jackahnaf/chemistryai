@@ -1,209 +1,114 @@
-# ChemistryAI — Phase 1
+# ChemistryAI
 
-A unified, queryable layer over existing computational chemistry and materials models.
-Describe a scientific objective in plain language, find the models that can do it, run the
-ones that are actually installed, and compare their outputs where that is scientifically valid.
+**A verified computational chemistry workspace. Describe a calculation in plain language, and it runs the real model.**
 
-This is a working prototype, not a mockup. On the machine it was built on, **20 of the 37
-registered models execute real pretrained weights**, and `scripts/verify_integrations.py`
-runs 43 integration checks against them.
+ChemistryAI turns a research question into an executed calculation. You describe what you want, or attach a structure file. It finds the verified model for that task, asks for anything missing, runs the model in its own isolated environment, and reports the numbers with their units, the exact model version and the model's stated limitations.
 
-```
-Discover ──► Registry (37 models, YAML metadata) ──► Runner ──► isolated env per model
-   │                   │                                              │
-   │                   └── tasks.py: task contracts + comparable fields
-   └── natural language or filters                                    └── adapters (shared interface)
-```
+It is built on a rule most AI demos skip: a result is only shown if a model actually produced it, and every model has to pass an independent audit before it is listed.
 
-## What is in it
+![A relaxation of silicon: labelled values, a rotatable 3D structure and the model's declared limitations](docs/screenshots/result.png)
 
-| | |
-|---|---|
-| Models registered | **37** |
-| Executing real weights here | **20** (`working`) |
-| Partially integrated | **4** (`partial` — adapter exists, a dependency or weight download is blocked) |
-| Catalog only | **13** (`catalog-only` — metadata plus a real execution pathway) |
-| Scientific tasks | 23, in 5 categories |
-| Tasks executable here | 14 |
+## Why it's built this way
 
-### Models that run (verified in this environment)
+- **Every model is audited by execution, not by its documentation.** `scripts/audit_models.py` runs each model on real inputs and checks it for:
+  - accepting each declared input format, with the same energy from CIF and POSCAR;
+  - producing valid output of the right shape, with finite values and correct units;
+  - responding to a different input with different numbers, and giving the same answer twice;
+  - forces that match the finite-difference derivative of the energy, which shows a real network produced them;
+  - physical sanity against cited references, such as silicon's lattice constant, water's O–H bond length, and MOF surface areas;
+  - refusing bad input with a clear error rather than a crash or a made-up number.
 
-**Universal interatomic potentials (crystals and molecules)** — CHGNet 0.3.0, MACE-MP-0
-(medium), SevenNet-0, MatterSim v1 (1M), TensorNet (MatPES-PBE).
-**Organic potentials** — MACE-OFF23 small and medium, ANI-2x.
-**Quantum / semi-empirical reference** — PySCF (HF and DFT with analytic gradients), GFN2-xTB,
-GFN1-xTB (via tblite).
-**Molecular properties** — ADMET-AI (41 TDC endpoints), ESOL/Delaney solubility, RDKit
-descriptor suite, QED, Morgan/ECFP fingerprints and Tanimoto similarity.
-**Conformers** — MMFF94 and UFF via RDKit ETKDG.
-**Reactions** — RXNMapper (atom mapping).
+  Current result: **27 registry entries, 214 checks, 214 passing.** The full output, with each check's observed value and its reference, is in `registry/verification/audit.json` and the Audit view.
+- **Failures are failures.** A model that can't run is marked unavailable, not replaced silently. When a question has no verified model, the app says which part is missing and what the closest available calculation is.
+- **The language model never picks a model from memory and never runs code.** If an API key is configured, Claude plans over the verified registry and writes prose about numbers the models produced. It can only cite values that a run returned. Without a key, the same workflow runs on a deterministic planner.
+- **Scientific context is part of the result.** Each task declares what makes two results comparable, such as the geometry and the reference DFT settings. The comparison view refuses to compare values that were computed under different conditions.
 
-Each of those performs real work: CHGNet, MACE, SevenNet, MatterSim and TensorNet all return
-energies, forces and stresses, do BFGS/FIRE relaxation (with cell relaxation through
-`FrechetCellFilter`) and run short Langevin NVT MD; PySCF solves the actual SCF equations.
+## What it can do today
 
-### Models that do not run here, and why
+| Area | Verified capabilities |
+| --- | --- |
+| Crystals and materials | Formation energy (M3GNet, MEGNet, CGCNN), energies and forces (CHGNet, MACE-MP-0, SevenNet-0, MatterSim, TensorNet, Orb v3), relaxation with cell optimisation, property prediction (band gap, moduli and more with CGCNN), magnetic moments |
+| Porous materials | Pore geometry and surface area (Zeo++), CO2 and other gas adsorption by grand-canonical Monte Carlo (RASPA2, TraPPE force field), defect generation by linker removal |
+| Molecules | Energies and forces (ANI-2x, MACE-OFF23, GFN1/GFN2-xTB, PySCF DFT), molecular dynamics, conformers, MMFF94 and UFF optimisation |
+| Molecular properties | Solubility (ESOL), drug-likeness (QED), ADMET and toxicity profiles (ADMET-AI), RDKit descriptors, Morgan fingerprints |
+| Reactions | Atom mapping (RXNMapper) |
 
-The blockers are environmental, stated per model in the registry and surfaced in the UI:
+The conversational workspace also handles multi-step work. For example, it can remove a linker from a MOF and then compute the pore descriptors of the resulting structure. It reports each step, including the one that failed.
 
-* **M3GNet (MP-2021), MEGNet (MP formation energy)** — checkpoints are serialised for the DGL
-  backend; DGL publishes no Linux wheel on PyPI and its own wheel index is not reachable from
-  this machine. Adapters are written; weights are downloaded.
-* **MOFTransformer, AiZynthFinder, ALIGNN** — the packages install, but their weights live on
-  figshare/Zenodo, which this machine's egress policy blocks.
-* **Orb v3, UMA, EquiformerV2/OMat24, GemNet-OC (OC20), Uni-Mol** — weights are on Hugging Face
-  or vendor S3 buckets (UMA is additionally gated), and all of them are unreachable here.
-* **Molecular Transformer, Yield-BERT, ASKCOS, Zeo++, RASPA2, CGCNN, Chemprop** — legacy
-  dependency stacks, multi-container services, compiled codes, or training frameworks with no
-  general pretrained checkpoint.
+## Quick start
 
-Nothing in that list is faked. A `catalog-only` or `partial` model refuses to run and says why:
-
-```json
-{"ok": false, "error": {"kind": "not_executable",
- "message": "'Orb v3' is registered as catalog-only: ... the checkpoints are served from an
-             Orbital Materials S3 bucket that this deployment's egress policy blocks ..."}}
-```
-
-## Scientific-credibility rules the code enforces
-
-1. **No invented numbers.** The registry validator rejects any benchmark without a `source`
-   URL and an `evidence` class: `paper-reported`, `leaderboard`, `chemistryai-verified`, or
-   `unverified-claim`. Models with no verified number say so instead of carrying a plausible one.
-2. **No invented outputs.** An adapter either produces the model's real output or raises; there
-   is no fallback path that synthesises a result. `tests/test_execution.py` asserts that
-   `partial` and `catalog-only` models refuse to run.
-3. **Comparison requires compatible context.** Every task declares which output fields are
-   comparable and what must match first (`requires_same`: geometry, DFT reference, gas,
-   pressure, temperature, seed …). If two runs disagree on any of it, the field is reported as
-   **not comparable**, with the reason. Absolute energies from different potentials are never
-   compared; relaxed volumes and forces on the same geometry are.
-4. **Agreement is not accuracy.** Every comparison carries that statement, plus a note when the
-   models were trained against different levels of theory.
-5. **Provenance on every run.** Each result records the model version, the installed package
-   versions, timing, and the warnings the adapter attached (for example that the ESOL
-   re-implementation substitutes RDKit's Crippen logP for the paper's Daylight clogP).
-
-## Install and run
-
-Requirements: Linux or macOS, Python 3.11, [uv](https://docs.astral.sh/uv/), ~8 GB of disk for
-the model environments, no GPU needed.
+Requirements: macOS or Linux, Python 3.11 or newer, and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone <this repo> && cd chemistryai
-bash scripts/setup_envs.sh          # 10 isolated model envs + the app venv + weights (~10 min)
+git clone https://github.com/Jackahnaf/chemistryai.git
+cd chemistryai
+bash scripts/setup_envs.sh          # builds one isolated environment per model family (takes a while)
+export ANTHROPIC_API_KEY=...        # optional; see Configuration
 .venv/bin/uvicorn chemistryai.api:app --port 8000
-# open http://localhost:8000
 ```
 
-`scripts/setup_envs.sh` installs from the pinned freezes in `envs/specs/` by default; set
-`CHEMISTRYAI_PINNED=0` to resolve fresh versions instead. Weights that are not bundled in a
-wheel are fetched by `scripts/fetch_weights.sh` (MatGL) or downloaded by the library on first
-use (MACE, ANI-2x).
+Open http://localhost:8000. Try the examples in `examples/`:
 
-Verify the installation:
+- Upload `NaCl.cif` and ask for its formation energy.
+- Upload `IRMOF-1.cif` and ask how much CO2 it adsorbs at 298 K and 1 bar.
+- Upload `IRMOF-1.cif` and ask for its pore descriptors.
 
-```bash
-.venv/bin/python scripts/verify_integrations.py   # runs every working integration, writes registry/verification/report.json
-.venv/bin/python -m pytest tests/ -q              # registry integrity, execution, discovery, API
-```
+`setup_envs.sh` ends by listing any environment that failed to build. Those models stay listed as unavailable. On macOS, the RASPA2 environment does not build, because its C code assumes Linux. Adsorption is therefore Linux-only until that is fixed.
 
-## Using it
+## Configuration
 
-### Natural language
-
-```bash
-curl -s localhost:8000/api/query -H 'content-type: application/json' \
-  -d '{"query":"I have a SMILES string and want to predict molecular solubility."}' | jq
-```
-
-The query is parsed into a structured intent (task, chemical domain, input type) with the
-evidence for each match, then scored against the registry. Every recommendation states why it
-matched, what it needs as input, what it returns, its sourced benchmarks, its limitations, and
-whether it is executable here. Try: *"predict the formation energy of a metal oxide"*,
-*"adsorption properties of MOFs"*, *"calculate the energy and forces of a crystal structure"*,
-*"atom-map this reaction"*.
-
-### Filters
-
-`GET /api/models?task=atomistic.relax&status=working&input_type=CIF&domain=batteries&license_type=MIT`
-— filter by scientific task, category, integration status, input format, output type, chemical
-domain, licence and free text. The same filters drive the Browse tab.
-
-### Run a model
-
-```bash
-curl -s localhost:8000/api/run -H 'content-type: application/json' -d '{
-  "model_id":"chgnet-0.3.0","task":"atomistic.relax",
-  "inputs":{"structure":"<CIF text>","format":"cif"},
-  "params":{"fmax":0.05,"relax_cell":true}}' | jq
-```
-
-Inputs accepted: SMILES, CIF, XYZ/extXYZ, POSCAR, PDB, reaction SMILES. SMILES given to an
-atomistic model is embedded in 3D with RDKit ETKDG + MMFF, which the result discloses.
-
-### Compare models
-
-```bash
-curl -s localhost:8000/api/compare -H 'content-type: application/json' -d '{
-  "model_ids":["chgnet-0.3.0","mace-mp-0-medium","sevennet-0","mattersim-v1-1m"],
-  "task":"atomistic.relax",
-  "inputs":{"structure":"<CIF text>","format":"cif"},
-  "params":{"fmax":0.05,"relax_cell":true}}' | jq '.fields'
-```
-
-Returns per-field values, the spread, and for each field whether the comparison is valid. A
-realistic example: four MPtrj-trained potentials and one MatPES-trained potential relaxing the
-same NaCl cell agree on volume to within rounding, except TensorNet-MatPES, which ends 42%
-larger — the kind of disagreement the tool exists to surface, and which its notes correctly
-attribute to a different training reference rather than to one model being "wrong".
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | unset | Turns on Claude-based planning and written interpretation. Create a key at console.anthropic.com. Without it, the deterministic planner runs. |
+| `CHEMISTRYAI_LLM_MODEL` | `claude-opus-5-5` | Model for planning and interpretation. |
+| `CHEMISTRYAI_LLM_EFFORT` | `medium` | Reasoning effort for those calls. |
+| `CHEMISTRYAI_SESSIONS` | `var/sessions` | Where chat sessions and uploads are stored. |
+| `CHEMISTRYAI_TIMEOUT` | `600` | Seconds before a model call is stopped and its worker restarted. |
+| `CHEMISTRYAI_PINNED` | `1` on Linux, `0` on macOS | Install exact package versions from `envs/specs/`. |
 
 ## Architecture
 
 ```
-chemistryai/
-  tasks.py        task taxonomy: input schema, output meaning, comparable fields + requires_same
-  registry.py     YAML loader + validator (refuses unsourced benchmarks, dishonest status)
-  runner.py       persistent worker pool, one process per isolated environment, timeouts
-  discovery.py    natural-language intent parsing and scored recommendation
-  comparison.py   compatibility checking and spread statistics
-  api.py          FastAPI endpoints + static UI
-adapters/         model adapters; stdlib-only at import time, heavy imports lazy
-  base.py         Adapter interface, version reporting, error kinds
-  structures.py   input parsing/conversion/validation (CIF, XYZ, POSCAR, PDB, SMILES→3D)
-  atomistic.py    one ASE-calculator adapter reused by 8 potentials + MatGL property models
-  molecular.py    RDKit/ADMET adapters
-  quantum.py      PySCF
-  reactions.py    RXNMapper
-  worker.py       JSON-line protocol, stdout protected from library chatter
-registry/models/  37 YAML model records
-registry/verification/report.json   integration checks measured on this machine
-envs/specs/       pinned dependency freezes per environment
-web/              single-page UI (no build step, no framework)
+request ──► intent (ontology + optional Claude)
+        ──► retrieval (verified models for that task only)
+        ──► planning, clarification, confirmation for expensive runs
+        ──► execution (one isolated worker per model environment)
+        ──► interpretation (units, warnings, limitations; prose only from recorded values)
 ```
 
-**Why a worker per environment.** CHGNet, MatterSim, matgl and ADMET-AI want mutually
-incompatible pins. Each lives in its own virtualenv under `envs/`; the runner starts one
-long-lived child process per environment, communicating over newline-delimited JSON, so model
-weights load once and stay warm. A crash or timeout kills only that worker. Adding a model with
-a hostile dependency set costs one more environment, not a dependency negotiation.
+- **Registry.** `registry/models/*.yaml` holds 27 entries. Each has sourced benchmarks, stated limitations, a licence with its source, an input scope and an audit verdict. The validator refuses a record that overclaims.
+- **Ontology.** `registry/ontology.yaml` maps 39 scientific concepts onto tasks, with a role for each: direct, partial or supporting. It also records where no model exists, so discovery can say so.
+- **Execution.** Each model family has its own virtual environment under `envs/`, and each runs as a persistent worker over a line-delimited JSON protocol. A crash or timeout kills only that worker.
+- **Agent.** `chemistryai/agent.py` holds the session logic. Adding a model requires only a registry entry and an adapter. The agent never names a model.
 
-**Why task-specific adapters under a shared interface.** Forcing retrosynthesis and stress
-tensors into one output schema would destroy the meaning of both. Instead a task defines the
-contract and the comparable fields; an adapter implements `task_<id>` methods and returns
-`{"value": …, "unit": …}` with definitions attached.
+More detail is in `docs/ARCHITECTURE.md`.
 
-See `scripts/add_model.md` for adding a model or a task — the application does not change.
+## Model status
 
-## Known gaps (Phase 2 candidates)
+- **Retained (19 models, 1 tool):** CHGNet, MACE-MP-0, MACE-OFF23 (small and medium), SevenNet-0, MatterSim, TensorNet-MatPES, ANI-2x, GFN1-xTB, GFN2-xTB, PySCF, ADMET-AI, ESOL, RDKit descriptors, RDKit QED, Morgan fingerprints, MMFF94, UFF, RXNMapper, and the RDKit depiction tool.
+- **Repaired (6):** Orb v3, M3GNet, MEGNet, CGCNN, Zeo++ and RASPA2. Each was unavailable or partial in Phase 1 because of a dependency, weight-download or build problem, and each now runs with real pretrained weights. CGCNN uses the vendored MIT network with the published checkpoints.
+- **Added (1 tool):** ChemistryAI structure tools for inspection, supercell generation and missing-linker defects. These are deterministic, with no pretrained weights, and they state their heuristics.
+- **Removed (4):** molecular-transformer, rxn-yields-bert, askcos and chemprop. None produced reliable output in this deployment.
+- **Parked (7):** published models that can't run in this sandbox, because their weights are hosted on services it can't reach. They are in `registry/pending/`, so discovery can say they exist without offering them for a calculation.
 
-* No model executable here for formation energy, gas adsorption, retrosynthesis, forward
-  prediction, yield or conditions — all blocked by weight hosting rather than by design. On a
-  machine with Hugging Face and figshare access, ALIGNN, MOFTransformer, AiZynthFinder, Orb and
-  UMA are each a short step from `working`.
-* No GPU: large models and real MD timescales are out of reach, and MD here is capped per model.
-* No persistent run store, job queue or authentication; runs are synchronous and in-memory.
-* Natural-language parsing is a deterministic lexicon, not an LLM. It is auditable and offline,
-  but it will miss unusual phrasings; the filters are the fallback.
-* `chemistryai-verified` evidence currently covers integration and timing, not accuracy. Running
-  a real accuracy benchmark (for example a Matbench Discovery subset) is the natural next step.
+## Known limitations
+
+- The app is for exploration and screening. Its outputs are model predictions, not measurements, and they carry the limits in each model's record.
+- Nothing is reported as an uncertainty unless the model provides one.
+- Some models have hard constraints. CHGNet and MatterSim need a periodic crystal, and each model refuses structures above its atom limit.
+- **Not yet verified:** the Claude-based planning path has not been run with a live key. The workspace has been checked in a real browser, but the registry and audit views have only been checked through their API responses.
+- On macOS, the RASPA2 adsorption model does not build.
+
+## Development
+
+```bash
+.venv/bin/pytest tests                              # 146 tests
+.venv/bin/python scripts/verify_integrations.py     # integration checks
+.venv/bin/python scripts/audit_models.py            # full audit (several minutes)
+```
+
+To add a model, follow `scripts/add_model.md`. Every new model needs sourced benchmarks, stated limitations, a passing audit and an input scope.
+
+## Licence and citations
+
+The code in this repository is for research use. Each model keeps its own licence, recorded in its registry entry. The vendored CGCNN network is MIT-licensed (`adapters/vendor/cgcnn/LICENSE`). 3Dmol.js and uPlot are MIT-licensed and live in `web/vendor/`. If you publish results from a model, cite the papers listed in its record.
