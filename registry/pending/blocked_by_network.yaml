@@ -1,0 +1,567 @@
+# Models that are NOT in the active registry. Their packages install, but their pretrained weights are served from
+# hosts this build environment could not reach (Hugging Face, figshare, Zenodo, Meta's download server), so no
+# ChemistryAI adapter could be verified. They are kept here, not loaded, so discovery can say that a credible
+# model exists for a task even though ChemistryAI cannot run it yet. See docs/MODEL_AUDIT.md.
+---
+id: aizynthfinder
+name: AiZynthFinder
+version: 4.4.1
+category: Organic and synthetic chemistry
+tasks:
+- reaction.retrosynthesis
+description: Monte Carlo tree search retrosynthesis planner with neural network expansion policies and a stock of
+  purchasable compounds. AstraZeneca's open-source route-planning tool, the de facto open baseline for multi-step
+  retrosynthesis.
+status: pending
+status_detail: The package installs from PyPI, but its expansion-policy models and stock files are hosted on figshare/Zenodo,
+  which this deployment's egress policy blocks, so no route can be planned here. The adapter is not wired up; with
+  the model files present locally the integration is a thin wrapper over aizynthfinder.aizynthfinder.AiZynthFinder.
+paper:
+  title: 'AiZynthFinder: a fast, robust and flexible open-source software for retrosynthetic planning'
+  authors: Samuel Genheden, Amol Thakkar, Veronika Chadimova, Jean-Louis Reymond, Ola Engkvist, Esben Bjerrum
+  institutions: AstraZeneca R&D; University of Bern
+  venue: Journal of Cheminformatics 12, 70
+  year: 2020
+  doi: 10.1186/s13321-020-00472-1
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC7672904
+code:
+  repo: https://github.com/MolecularAI/aizynthfinder
+  package: aizynthfinder
+  docs: https://molecularai.github.io/aizynthfinder/
+license:
+  spdx: MIT
+  source: PyPI metadata for aizynthfinder 4.4.1
+inputs:
+- SMILES
+outputs:
+- synthetic routes as reaction trees
+- route scores
+- solved/unsolved flag
+domain:
+- organic synthesis planning
+- medicinal chemistry
+elements: Organic chemistry covered by USPTO-derived templates
+hardware:
+  minimum: CPU, ~4 GB RAM
+  recommended: GPU for the policy network on large searches
+  verified_here: package installs; models not downloadable here
+dependencies:
+  python: '>=3.10,<3.13'
+  key:
+  - tensorflow or onnx runtime
+  - rdkit
+  - numpy
+  isolated_env: null
+weights:
+  pretrained: true
+  bundled_with_package: false
+  download: aizynthcli download_public_data (figshare); blocked by this deployment's network policy
+  training_data: USPTO-derived reaction templates; ZINC stock
+benchmarks: []
+limitations:
+- 'Template-based: it can only propose disconnections present in its template library.'
+- A 'solved' route means the search reached stock compounds, not that the route will work in a laboratory.
+- Route feasibility depends heavily on the chosen stock file and scoring function.
+install:
+  command: uv pip install aizynthfinder && aizynthcli download_public_data <dir>
+  notes: Needs outbound access to figshare for the policy and stock files.
+keywords:
+- retrosynthesis
+- aizynthfinder
+- route planning
+- mcts
+- synthesis
+- astrazeneca
+metadata_sources:
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC7672904
+- https://github.com/MolecularAI/aizynthfinder
+- https://pypi.org/pypi/aizynthfinder/json (accessed 2026-12-09)
+---
+id: alignn
+name: ALIGNN
+version: 2026.11.2 (PyPI)
+category: Computational materials science
+tasks:
+- materials.formation_energy
+- materials.property_prediction
+description: 'Atomistic Line Graph Neural Network: encodes bond angles through a line graph alongside the atom graph,
+  with pretrained models for dozens of JARVIS-DFT and Materials Project properties (formation energy, band gap,
+  elastic moduli, dielectric constants and more).'
+status: pending
+status_detail: The package installs from PyPI, but the pretrained property models are downloaded from figshare,
+  which this deployment's egress policy blocks, so nothing can be executed here. With network access the integration
+  is a single adapter over alignn.pretrained.
+paper:
+  title: Atomistic Line Graph Neural Network for improved materials property predictions
+  authors: Kamal Choudhary, Brian DeCost
+  institutions: National Institute of Standards and Technology (NIST)
+  venue: npj Computational Materials 7, 185
+  year: 2021
+  doi: 10.1038/s41524-021-00650-1
+  url: https://www.nature.com/articles/s41524-021-00650-1
+code:
+  repo: https://github.com/usnistgov/alignn
+  package: alignn
+  docs: https://jarvis.nist.gov/
+license:
+  spdx: MIT
+  source: PyPI classifier for alignn 2026.11.2
+inputs:
+- CIF
+- POSCAR
+- jarvis Atoms
+- pymatgen Structure
+outputs:
+- property value per trained model (formation energy eV/atom, band gap eV, moduli GPa, ...)
+domain:
+- inorganic crystals
+- 2D materials
+- high-throughput screening
+elements: Periodic-table-wide within JARVIS-DFT
+hardware:
+  minimum: CPU
+  recommended: GPU for training
+  verified_here: not run (weights unreachable)
+dependencies:
+  python: '>=3.9'
+  key:
+  - torch
+  - dgl or pyg
+  - jarvis-tools
+  isolated_env: null
+  blocker: pretrained model download from figshare blocked here
+weights:
+  pretrained: true
+  bundled_with_package: false
+  download: figshare, fetched automatically by alignn.pretrained
+  training_data: JARVIS-DFT (OptB88vdW/TBmBJ) and Materials Project
+benchmarks:
+- metric: Matbench Discovery F1 (stability classification)
+  value: 0.567
+  dataset: WBM unique prototypes
+  evidence: paper-reported
+  source: https://arxiv.org/abs/2308.14920 (Matbench Discovery, Table 1)
+  note: Same table reports MAE 0.093 eV/atom, trained on MP 2022 (155K).
+limitations:
+- Each property needs its own checkpoint; there is no single universal model.
+- JARVIS-DFT uses OptB88vdW, a different reference from Materials Project PBE, so values are not interchangeable.
+- Predicts from a given structure; accuracy assumes a relaxed geometry.
+install:
+  command: 'uv pip install alignn  # then alignn.pretrained downloads the chosen model'
+keywords:
+- alignn
+- jarvis
+- nist
+- band gap
+- formation energy
+- elastic
+- line graph
+metadata_sources:
+- https://www.nature.com/articles/s41524-021-00650-1
+- https://arxiv.org/abs/2308.14920
+- https://pypi.org/pypi/alignn/json (accessed 2026-12-09)
+comparison_group:
+  reference_dft: JARVIS-DFT OptB88vdW
+---
+id: uma-fairchem
+name: UMA (Universal Model for Atoms)
+version: fairchem-core 2.x
+category: Computational materials science
+tasks:
+- atomistic.single_point
+- atomistic.relax
+- materials.catalysis
+- materials.adsorption
+description: Meta FAIR's family of universal atomistic models, trained jointly across materials, molecules, catalysis
+  (OC20), MOF adsorption (ODAC) and molecular crystals, with a mixture-of-experts architecture and task-specific
+  heads.
+status: pending
+status_detail: fairchem-core installs from PyPI, but UMA checkpoints are gated on Hugging Face (you must accept
+  terms and authenticate), and huggingface.co is not reachable from this deployment. On a machine with a Hugging
+  Face token this is a straightforward ASE-calculator integration.
+paper:
+  title: 'UMA: A Family of Universal Models for Atoms'
+  authors: Brandon M. Wood, Misko Dzamba, Xiang Fu, Meng Gao, Muhammed Shuaibi, Luis Barroso-Luque, et al.
+  institutions: Meta Fundamental AI Research (FAIR Chemistry)
+  venue: arXiv preprint
+  year: 2025
+  doi: 10.48550/arXiv.2506.23971
+  url: https://arxiv.org/abs/2506.23971
+code:
+  repo: https://github.com/facebookresearch/fairchem
+  package: fairchem-core
+  docs: https://fair-chem.github.io/
+license:
+  spdx: MIT (code)
+  source: https://pypi.org/pypi/fairchem-core/json (accessed 2026-12-09)
+  notes: 'Checkpoints are gated and carry their own licence terms: https://huggingface.co/facebook/UMA'
+inputs:
+- CIF
+- POSCAR
+- XYZ
+- ASE Atoms
+- adsorbate+slab systems
+outputs:
+- energy (eV)
+- forces (eV/A)
+- stress
+- adsorption energies
+domain:
+- catalysis
+- inorganic crystals
+- molecules
+- MOFs
+- molecular crystals
+elements: Periodic-table-wide
+hardware:
+  minimum: GPU strongly recommended
+  recommended: A100-class GPU for MD
+  verified_here: not run (gated checkpoints)
+dependencies:
+  python: '>=3.11,<3.15'
+  key:
+  - torch
+  - ase
+  - huggingface_hub
+  isolated_env: null
+  blocker: huggingface.co unreachable; checkpoints gated
+weights:
+  pretrained: true
+  bundled_with_package: false
+  download: https://huggingface.co/facebook/UMA (gated)
+  training_data: OMat24, OMol25, OC20, ODAC, OMC25 and related FAIR datasets
+benchmarks: []
+limitations:
+- Not executable in this deployment; checkpoints require accepting terms on Hugging Face.
+- Different task heads use different references; adsorption energies and bulk energies are not interchangeable.
+- ChemistryAI asserts no benchmark number for UMA here; see the paper's own evaluations.
+install:
+  command: 'uv pip install fairchem-core  # then huggingface-cli login and accept the UMA terms'
+keywords:
+- uma
+- fairchem
+- meta
+- catalysis
+- oc20
+- odac
+- omol
+- universal model
+metadata_sources:
+- https://arxiv.org/abs/2506.23971
+- https://huggingface.co/facebook/UMA
+- https://pypi.org/pypi/fairchem-core/json (accessed 2026-12-09)
+comparison_group:
+  potential_family: mlip
+---
+id: eqv2-omat24
+name: EquiformerV2 (OMat24 / eqV2)
+version: OMat24 release checkpoints
+category: Computational materials science
+tasks:
+- atomistic.single_point
+- atomistic.relax
+- materials.catalysis
+description: Equivariant transformer potential (EquiformerV2) trained with denoising on non-equilibrium structures,
+  released with the Open Materials 2024 dataset. The strongest MPtrj-trained entry in the Matbench Discovery paper.
+status: pending
+status_detail: Checkpoints are distributed through Hugging Face, which is unreachable from this deployment.
+paper:
+  title: Open Materials 2024 (OMat24) Inorganic Materials Dataset and Models
+  authors: Luis Barroso-Luque, Muhammed Shuaibi, Xiang Fu, Brandon M. Wood, Misko Dzamba, Meng Gao, Ammar Rizvi,
+    C. Lawrence Zitnick, Zachary W. Ulissi
+  institutions: Meta Fundamental AI Research (FAIR Chemistry)
+  venue: arXiv preprint
+  year: 2024
+  doi: 10.48550/arXiv.2410.12771
+  url: https://arxiv.org/abs/2410.12771
+  architecture_paper: Liao et al., 'EquiformerV2', ICLR 2024, https://arxiv.org/abs/2306.12059
+code:
+  repo: https://github.com/facebookresearch/fairchem
+  package: fairchem-core
+license:
+  spdx: MIT (code); checkpoint terms on Hugging Face
+  source: https://pypi.org/pypi/fairchem-core/json (accessed 2026-12-09)
+inputs:
+- CIF
+- POSCAR
+- ASE Atoms
+outputs:
+- energy (eV)
+- forces (eV/A)
+- stress
+domain:
+- inorganic crystals
+- catalysis
+elements: Periodic-table-wide
+hardware:
+  minimum: GPU recommended
+  recommended: GPU
+  verified_here: not run
+dependencies:
+  python: '>=3.11'
+  key:
+  - torch
+  - fairchem-core
+  isolated_env: null
+  blocker: Hugging Face unreachable
+weights:
+  pretrained: true
+  bundled_with_package: false
+  training_data: MPtrj (for the Matbench entry) and OMat24
+benchmarks:
+- metric: Matbench Discovery F1 (stability classification)
+  value: 0.815
+  dataset: WBM unique prototypes
+  evidence: paper-reported
+  source: https://arxiv.org/abs/2308.14920 (Matbench Discovery, Table 1, row 'eqV2 S DeNS')
+  note: Same table reports DAF 5.042 and MAE 0.036 eV/atom, trained on MPtrj (146K materials / 1.6M structures).
+limitations:
+- Not executable in this deployment.
+- 'Large model: GPU inference is effectively required for production use.'
+install:
+  command: 'uv pip install fairchem-core  # then fetch the OMat24 checkpoint from Hugging Face'
+keywords:
+- equiformer
+- eqv2
+- omat24
+- denoising
+- matbench discovery
+- mlip
+metadata_sources:
+- https://arxiv.org/abs/2410.12771
+- https://arxiv.org/abs/2308.14920
+comparison_group:
+  potential_family: mlip
+  reference_dft: MP PBE/PBE+U or OMat24 PBE
+---
+id: moftransformer
+name: MOFTransformer
+version: 2.2.0
+category: Computational materials science
+tasks:
+- materials.adsorption
+- materials.property_prediction
+description: 'Multi-modal transformer for metal-organic frameworks: combines an atom-based graph embedding with
+  a 3D energy-grid embedding, pretrained on about one million hypothetical MOFs and fine-tuned for gas adsorption,
+  diffusion and electronic properties.'
+status: pending
+status_detail: The package installs from PyPI, but pretrained and fine-tuned checkpoints are downloaded from figshare,
+  which this deployment's egress policy blocks, so no MOF property can be predicted here. The registry keeps the
+  entry because MOF gas adsorption is a core target application and the metadata, inputs and execution pathway are
+  real.
+paper:
+  title: A multi-modal pre-training transformer for universal transfer learning in metal-organic frameworks
+  authors: Yeonghun Kang, Hyunsoo Park, Berend Smit, Jihan Kim
+  institutions: KAIST; EPFL
+  venue: Nature Machine Intelligence 5, 309-318
+  year: 2023
+  doi: 10.1038/s42256-023-00628-2
+  url: https://www.nature.com/articles/s42256-023-00628-2
+code:
+  repo: https://github.com/hspark1212/MOFTransformer
+  package: moftransformer
+  docs: https://hspark1212.github.io/MOFTransformer/
+license:
+  spdx: MIT (per repository; PyPI metadata lists no licence field)
+  source: https://pypi.org/pypi/moftransformer/json (accessed 2026-12-09) and the project repository
+inputs:
+- CIF
+outputs:
+- predicted MOF property (gas uptake, heat of adsorption, diffusivity, band gap, depending on the fine-tuned head)
+domain:
+- metal-organic frameworks
+- gas storage and separation
+- porous materials
+elements: Elements present in hypothetical and CoRE MOF databases
+hardware:
+  minimum: CPU for inference, GPU for fine-tuning
+  recommended: GPU
+  verified_here: package installs; checkpoints unreachable
+dependencies:
+  python: '>=3.8'
+  key:
+  - torch
+  - pytorch-lightning
+  - pymatgen
+  - GRIDAY (energy-grid generator, compiled)
+  isolated_env: null
+  blocker: figshare checkpoint download blocked; GRIDAY needs compilation for grid inputs
+weights:
+  pretrained: true
+  bundled_with_package: false
+  download: moftransformer.download_pretrain_model() (figshare)
+  training_data: ~1M hypothetical MOFs for pretraining; fine-tuning sets of roughly 5,000-20,000 MOFs (CoRE MOF,
+    QMOF and others)
+benchmarks: []
+limitations:
+- Each property needs its own fine-tuned head; the pretrained model alone predicts nothing.
+- Energy-grid inputs require the GRIDAY tool to be compiled, which is an extra build step.
+- The paper reports state-of-the-art results without a single headline number that ChemistryAI can quote; see its
+  per-task tables.
+- 'Predictions are for the idealised crystal: no defects, no solvent, no activation effects.'
+install:
+  command: uv pip install moftransformer && python -c 'import moftransformer; moftransformer.download_pretrain_model()'
+keywords:
+- moftransformer
+- mof
+- gas adsorption
+- porous
+- transfer learning
+- co2
+- methane
+metadata_sources:
+- https://www.nature.com/articles/s42256-023-00628-2
+- https://github.com/hspark1212/MOFTransformer
+- https://pypi.org/pypi/moftransformer/json (accessed 2026-12-09)
+---
+id: gemnet-oc-oc20
+name: GemNet-OC (OC20 catalysis)
+version: fairchem (OCP) release checkpoints
+category: Computational materials science
+tasks:
+- materials.catalysis
+- atomistic.single_point
+- atomistic.relax
+description: 'Graph network with geometric message passing trained on Open Catalyst 2020: predicts adsorption energies
+  and relaxed structures for adsorbate-on-slab systems, the central task in computational heterogeneous catalysis
+  screening.'
+status: pending
+status_detail: Checkpoints are hosted on infrastructure unreachable from this deployment; GPU inference is expected.
+paper:
+  title: 'GemNet-OC: Developing Graph Neural Networks for Large and Diverse Molecular Simulation Datasets'
+  authors: Johannes Gasteiger, Muhammed Shuaibi, Anuroop Sriram, Stephan Gunnemann, Zachary Ulissi, C. Lawrence
+    Zitnick, Abhishek Das
+  institutions: Technical University of Munich; Carnegie Mellon University; Meta AI (FAIR)
+  venue: Transactions on Machine Learning Research
+  year: 2022
+  doi: 10.48550/arXiv.2204.02782
+  url: https://arxiv.org/abs/2204.02782
+  dataset_paper: Chanussot et al., 'Open Catalyst 2020 (OC20) Dataset and Community Challenges', ACS Catalysis 11,
+    6059 (2021), doi:10.1021/acscatal.0c04525
+code:
+  repo: https://github.com/facebookresearch/fairchem
+  package: fairchem-core
+  docs: https://fair-chem.github.io/
+license:
+  spdx: MIT (code)
+  source: https://pypi.org/pypi/fairchem-core/json (accessed 2026-12-09)
+inputs:
+- adsorbate + slab structures (ASE Atoms, POSCAR)
+outputs:
+- adsorption energy (eV)
+- forces (eV/A)
+- relaxed structures
+domain:
+- heterogeneous catalysis
+- surfaces
+- electrocatalysis
+elements: Catalyst surfaces and adsorbates covered by OC20 (55 elements)
+hardware:
+  minimum: GPU recommended
+  recommended: GPU
+  verified_here: not run
+dependencies:
+  python: '>=3.11'
+  key:
+  - torch
+  - fairchem-core
+  - ase
+  isolated_env: null
+  blocker: checkpoint host unreachable
+weights:
+  pretrained: true
+  bundled_with_package: false
+  training_data: 'OC20: ~1.3M relaxations, ~265M structures (DFT, RPBE)'
+benchmarks: []
+limitations:
+- Not executable in this deployment.
+- OC20 energies are referenced to the clean slab and gas-phase species at the RPBE level; they are not total energies
+  and not comparable with bulk potentials.
+- Trained on specific adsorbate/surface combinations; out-of-domain surfaces degrade sharply.
+install:
+  command: 'uv pip install fairchem-core  # then fetch an OC20 checkpoint'
+keywords:
+- gemnet
+- oc20
+- catalysis
+- adsorption energy
+- surface
+- open catalyst
+- electrocatalysis
+metadata_sources:
+- https://arxiv.org/abs/2204.02782
+- https://doi.org/10.1021/acscatal.0c04525
+comparison_group:
+  reference_dft: OC20 RPBE adsorption energies
+---
+id: uni-mol
+name: Uni-Mol
+version: unimol-tools 0.1.x
+category: Molecular and chemical properties
+tasks:
+- molecule.embedding
+- molecule.descriptors
+description: 3D-aware molecular representation model pretrained on about 209 million molecular conformations and
+  3 million candidate protein pockets, with fine-tuned heads for molecular property prediction and pocket-based
+  tasks.
+status: pending
+status_detail: unimol-tools installs from PyPI, but the pretrained weights are downloaded from hosts this deployment
+  cannot reach. Nothing is executed here.
+paper:
+  title: 'Uni-Mol: A Universal 3D Molecular Representation Learning Framework'
+  authors: Gengmo Zhou, Zhifeng Gao, Qiankun Ding, Hang Zheng, Hongteng Xu, Zhewei Wei, Linfeng Zhang, Guolin Ke
+  institutions: DP Technology; Renmin University of China
+  venue: International Conference on Learning Representations (ICLR 2023)
+  year: 2023
+  doi: 10.26434/chemrxiv-2022-jjm0j
+  url: https://openreview.net/forum?id=6K2RM6wVqKu
+code:
+  repo: https://github.com/deepmodeling/Uni-Mol
+  package: unimol-tools
+license:
+  spdx: MIT / Apache-2.0 (PyPI metadata is inconsistent between the licence field and the classifier)
+  source: https://pypi.org/pypi/unimol-tools/json (accessed 2026-12-09)
+  notes: Verify the repository LICENSE before relying on either.
+inputs:
+- SMILES
+- 3D conformers
+outputs:
+- molecular embeddings
+- fine-tuned property predictions
+domain:
+- small molecules
+- drug discovery
+- protein pockets
+elements: Organic chemistry
+hardware:
+  minimum: CPU for inference
+  recommended: GPU
+  verified_here: not run
+dependencies:
+  python: '>=3.9'
+  key:
+  - torch
+  - rdkit
+  isolated_env: null
+  blocker: weight download host unreachable
+weights:
+  pretrained: true
+  bundled_with_package: false
+  training_data: ~209M molecular conformations; ~3M candidate protein pockets
+benchmarks: []
+limitations:
+- Not executable in this deployment.
+- 'Needs 3D conformers: results depend on the conformer generation protocol.'
+- ChemistryAI asserts no benchmark number; see the paper for per-dataset results.
+install:
+  command: uv pip install unimol-tools
+keywords:
+- uni-mol
+- 3d representation
+- embedding
+- pretraining
+- drug discovery
+- pocket
+metadata_sources:
+- https://openreview.net/forum?id=6K2RM6wVqKu
+- https://pypi.org/pypi/unimol-tools/json (accessed 2026-12-09)

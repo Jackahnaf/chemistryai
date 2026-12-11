@@ -63,6 +63,10 @@ metadata_sources:
   - "https://pubs.acs.org/doi/10.1021/jacs.4c07099"
   - "https://github.com/ACEsuit/mace"
 comparison_group: {potential_family: mlip, reference_dft: "wB97M-D3(BJ)/def2-TZVPPD (SPICE)"}
+scope:
+  systems: [molecule]
+  elements: [H, C, N, O, F, P, S, Cl, Br, I]
+  max_atoms: 1000
 ---
 id: mace-off23-medium
 name: MACE-OFF23 (medium)
@@ -106,6 +110,10 @@ install: {command: "uv pip install mace-torch rdkit"}
 keywords: [mace-off, organic force field, spice, accuracy comparison]
 metadata_sources: ["https://arxiv.org/abs/2312.15211", "https://github.com/ACEsuit/mace"]
 comparison_group: {potential_family: mlip, reference_dft: "wB97M-D3(BJ)/def2-TZVPPD (SPICE)"}
+scope:
+  systems: [molecule]
+  elements: [H, C, N, O, F, P, S, Cl, Br, I]
+  max_atoms: 1000
 ---
 id: ani-2x
 name: ANI-2x
@@ -162,6 +170,10 @@ metadata_sources:
   - "https://github.com/aiqm/torchani"
   - "https://pypi.org/pypi/torchani/json (accessed 2026-12-09)"
 comparison_group: {potential_family: mlip, reference_dft: "wB97X/6-31G(d)"}
+scope:
+  systems: [molecule]
+  elements: [H, C, N, O, F, S, Cl]
+  max_atoms: 1000
 ---
 id: gfn2-xtb
 name: GFN2-xTB (tblite)
@@ -217,6 +229,10 @@ metadata_sources:
   - "https://github.com/tblite/tblite"
   - "https://pypi.org/pypi/tblite/json (accessed 2026-12-09)"
 comparison_group: {potential_family: semi-empirical, reference_dft: "GFN2-xTB parameterisation"}
+scope:
+  systems: [molecule]
+  elements: Z<=86
+  max_atoms: 200
 ---
 id: gfn1-xtb
 name: GFN1-xTB (tblite)
@@ -258,6 +274,10 @@ install: {command: "uv pip install tblite ase rdkit"}
 keywords: [xtb, gfn1, semi-empirical, tight binding, grimme]
 metadata_sources: ["https://pubs.acs.org/doi/10.1021/acs.jctc.7b00118", "https://github.com/tblite/tblite"]
 comparison_group: {potential_family: semi-empirical, reference_dft: "GFN1-xTB parameterisation"}
+scope:
+  systems: [molecule]
+  elements: Z<=86
+  max_atoms: 200
 ---
 id: pyscf-dft
 name: PySCF (DFT / Hartree-Fock)
@@ -311,3 +331,7 @@ metadata_sources:
   - "https://github.com/pyscf/pyscf"
   - "https://pypi.org/pypi/pyscf/json (accessed 2026-12-09)"
 comparison_group: {potential_family: ab-initio, reference_dft: "user-selected functional/basis"}
+scope:
+  systems: [molecule]
+  elements: all
+  max_atoms: 25

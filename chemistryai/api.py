@@ -3,15 +3,19 @@ from __future__ import annotations
 
 import os
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi import File as FileParam
+from fastapi import Form
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import __version__
+from .agent import add_upload, get_store, handle_message
 from .comparison import compare, run_and_compare
-from .discovery import recommend
-from .registry import EVIDENCE, STATUSES, get_registry
+from .discovery import get_ontology, recommend
+from .llm import llm_status
+from .registry import PENDING_STATUS, STATUSES, get_registry
 from .runner import get_runner
 from .tasks import CATEGORIES, TASKS
 
@@ -40,12 +44,21 @@ class QueryRequest(BaseModel):
     query: str
     limit: int = 8
     only_runnable: bool = False
+    use_llm: bool | None = None
+
+
+class ChatRequest(BaseModel):
+    message: str
+    session_id: str | None = None
+    confirm: bool | None = None
+    use_llm: bool | None = None
 
 
 @app.get("/api/health")
 def health():
     reg, runner = get_registry(), get_runner()
-    return {"status": "ok", "version": __version__, "registry": reg.stats(), "environments": runner.available_envs()}
+    return {"status": "ok", "version": __version__, "registry": reg.stats(),
+            "environments": runner.available_envs(), "assistant": llm_status()}
 
 
 @app.get("/api/meta")
@@ -56,7 +69,13 @@ def meta():
         "version": __version__,
         "stats": reg.stats(),
         "statuses": STATUSES,
-        "evidence_classes": EVIDENCE,
+        "pending_status": PENDING_STATUS,
+        "assistant": llm_status(),
+        "concepts": [{"id": c.id, "label": c.label, "tasks": c.tasks, "unavailable": bool(c.gap)}
+                     for c in get_ontology().concepts],
+        "pending_models": [{"id": p["id"], "name": p["name"], "tasks": p.get("tasks", []),
+                            "why": p.get("status_detail", ""), "paper": p.get("paper", {}),
+                            "code": p.get("code", {})} for p in reg.pending],
         "categories": CATEGORIES,
         "tasks": [{"id": t.id, "name": t.name, "category": t.category, "description": t.description,
                    "input_schema": t.input_schema, "output_description": t.output_description,
@@ -86,7 +105,11 @@ def _summary(m):
             "license": m.license.get("spdx"), "paper_year": m.paper.get("year"),
             "paper_url": m.paper.get("url"), "repo": m.code.get("repo"),
             "n_benchmarks": len(m.benchmarks), "pretrained": m.weights.get("pretrained"),
-            "status_detail": m.status_detail}
+            "status_detail": m.status_detail, "limitations": m.limitations, "is_tool": m.is_tool,
+            "scope": m.raw.get("scope") or {}, "audit": m.audit,
+            "environment": m.execution.get("env"),
+            "task_names": [TASKS[t].name for t in m.tasks if t in TASKS],
+            "output_description": [TASKS[t].output_description for t in m.tasks if t in TASKS][:1]}
 
 
 @app.get("/api/models/{model_id}")
@@ -106,7 +129,77 @@ def get_model(model_id: str):
 
 @app.post("/api/query")
 def query(req: QueryRequest):
-    return recommend(req.query, limit=req.limit, only_runnable=req.only_runnable)
+    return recommend(req.query, limit=req.limit, only_runnable=req.only_runnable, use_llm=req.use_llm)
+
+
+# ----------------------------------------------------------------- conversational workspace
+@app.post("/api/chat")
+def chat(req: ChatRequest):
+    store = get_store()
+    try:
+        session = store.get(req.session_id) if req.session_id else store.create()
+    except KeyError:
+        raise HTTPException(404, f"unknown session '{req.session_id}'") from None
+    if not req.message.strip():
+        raise HTTPException(400, "message is empty")
+    return handle_message(session, req.message, confirm=req.confirm, use_llm=req.use_llm)
+
+
+@app.get("/api/sessions")
+def list_sessions():
+    return {"sessions": get_store().list()}
+
+
+@app.get("/api/sessions/{session_id}")
+def get_session(session_id: str):
+    try:
+        return get_store().get(session_id).to_dict()
+    except KeyError:
+        raise HTTPException(404, f"unknown session '{session_id}'") from None
+
+
+@app.post("/api/sessions")
+def new_session():
+    return get_store().create().to_dict()
+
+
+@app.delete("/api/sessions/{session_id}")
+def delete_session(session_id: str):
+    get_store().delete(session_id)
+    return {"deleted": session_id}
+
+
+@app.post("/api/sessions/{session_id}/upload")
+async def upload(session_id: str, file: UploadFile = FileParam(...)):
+    try:
+        session = get_store().get(session_id)
+    except KeyError:
+        raise HTTPException(404, f"unknown session '{session_id}'") from None
+    raw = await file.read()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise HTTPException(400, "only text structure files are accepted (CIF, XYZ, POSCAR, PDB, SMILES)") from None
+    try:
+        up = add_upload(session, os.path.basename(file.filename or "upload"), text)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+    session.persist()
+    return {"session_id": session.id, "upload": up.to_dict()}
+
+
+@app.post("/api/sessions/{session_id}/paste")
+def paste(session_id: str, name: str = Form(...), text: str = Form(...)):
+    try:
+        session = get_store().get(session_id)
+    except KeyError:
+        raise HTTPException(404, f"unknown session '{session_id}'") from None
+    try:
+        up = add_upload(session, name, text)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+    session.persist()
+    return {"session_id": session.id, "upload": up.to_dict()}
 
 
 @app.post("/api/run")
@@ -128,6 +221,15 @@ def compare_models(req: CompareRequest):
     if not 1 <= len(req.model_ids) <= 6:
         raise HTTPException(400, "choose between 1 and 6 models to compare")
     return run_and_compare(req.model_ids, req.task, req.inputs, req.params)
+
+
+@app.get("/api/audit")
+def audit():
+    """The Phase 2 model audit: every check, per model, with its reference."""
+    path = os.path.join(ROOT, "registry", "verification", "audit.json")
+    if not os.path.exists(path):
+        raise HTTPException(404, "no audit report; run scripts/audit_models.py")
+    return FileResponse(path, media_type="application/json")
 
 
 @app.get("/api/tasks/{task_id}")

@@ -12,13 +12,16 @@ from .tasks import TASKS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGISTRY_DIR = os.path.join(ROOT, "registry", "models")
+PENDING_DIR = os.path.join(ROOT, "registry", "pending")
+AUDIT_PATH = os.path.join(ROOT, "registry", "verification", "audit.json")
 
-#: integration status vocabulary, shown verbatim in the UI
+#: integration status vocabulary, shown verbatim in the UI. Since the Phase 2 audit the
+#: active registry holds only 'working' records; anything else lives in registry/pending/.
 STATUSES = {
-    "working": "Runs end to end inside ChemistryAI on this deployment, with the model's own pretrained weights.",
-    "partial": "Integrated, but limited here: weights or a dependency could not be installed in this environment, or only part of the model's capability is wired up. The adapter exists and the limitation is stated.",
-    "catalog-only": "Metadata, documentation and an execution pathway only. ChemistryAI does not run this model here (GPU, licence, service, or dataset requirements).",
+    "working": "Runs end to end inside ChemistryAI with the model's own pretrained weights (or, for physics codes and tools, its own algorithm), verified by scripts/audit_models.py.",
 }
+PENDING_STATUS = ("Not in the active registry: the package installs, but its pretrained weights are served from a host the "
+                  "build environment could not reach, so no adapter could be verified. ChemistryAI cannot run it.")
 
 EVIDENCE = {
     "paper-reported": "Number taken from the cited publication; not re-verified by ChemistryAI.",
@@ -71,15 +74,25 @@ class Model:
     status_detail: str = ""
     comparison_group: dict = field(default_factory=dict)
     raw: dict = field(default_factory=dict, repr=False)
+    audit: dict = field(default_factory=dict)
 
     @property
     def runnable(self) -> bool:
         return self.status == "working" and bool(self.execution.get("adapter"))
 
+    @property
+    def executable_tasks(self) -> list[str]:
+        return list(self.execution.get("tasks", [])) if self.runnable else []
+
+    @property
+    def is_tool(self) -> bool:
+        return self.category in ("Structure tools", "Utility")
+
     def to_dict(self) -> dict:
         d = dict(self.raw)
         d["runnable"] = self.runnable
         d["status_description"] = STATUSES[self.status]
+        d["audit"] = self.audit
         return d
 
 
@@ -110,8 +123,30 @@ def _validate(d: dict, path: str) -> None:
                 raise RegistryError(f"{path}: execution task {t!r} not declared in tasks")
 
 
+def _load_audit() -> dict:
+    try:
+        import json
+        with open(AUDIT_PATH) as fh:
+            return {r["model_id"]: r for r in json.load(fh).get("models", [])}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def load_pending(directory: str = PENDING_DIR) -> list[dict]:
+    """Records kept out of the active registry (see registry/pending/). Never executable."""
+    out = []
+    if not os.path.isdir(directory):
+        return out
+    for fn in sorted(os.listdir(directory)):
+        if fn.endswith((".yaml", ".yml")):
+            with open(os.path.join(directory, fn)) as fh:
+                out += [d for d in yaml.safe_load_all(fh) if d]
+    return out
+
+
 def load_models(directory: str = REGISTRY_DIR) -> dict[str, Model]:
     models: dict[str, Model] = {}
+    audit = _load_audit()
     for fn in sorted(os.listdir(directory)):
         if not fn.endswith((".yaml", ".yml")):
             continue
@@ -133,7 +168,7 @@ def load_models(directory: str = REGISTRY_DIR) -> dict[str, Model]:
                 execution=d.get("execution", {}), install=d.get("install", {}),
                 keywords=d.get("keywords", []), metadata_sources=d.get("metadata_sources", []),
                 status_detail=d.get("status_detail", ""), comparison_group=d.get("comparison_group", {}),
-                raw=d,
+                raw=d, audit=audit.get(d["id"], {}),
             )
     return models
 
@@ -142,6 +177,7 @@ class Registry:
     def __init__(self, directory: str = REGISTRY_DIR):
         self.directory = directory
         self.models = load_models(directory)
+        self.pending = load_pending() if directory == REGISTRY_DIR else []
 
     def __len__(self):
         return len(self.models)
@@ -160,10 +196,16 @@ class Registry:
     def executable_for_task(self, task_id: str) -> list[Model]:
         return [m for m in self.for_task(task_id) if m.runnable and task_id in m.execution.get("tasks", m.tasks)]
 
+    def pending_for_task(self, task_id: str) -> list[dict]:
+        return [p for p in self.pending if task_id in p.get("tasks", [])]
+
     def stats(self) -> dict:
         s = {"total": len(self.models)}
         for st in STATUSES:
             s[st] = sum(1 for m in self.models.values() if m.status == st)
+        s["models"] = sum(1 for m in self.models.values() if not m.is_tool)
+        s["tools"] = sum(1 for m in self.models.values() if m.is_tool)
+        s["pending"] = len(self.pending)
         s["tasks_covered"] = len({t for m in self.models.values() for t in m.tasks})
         s["executable_tasks"] = len({t for m in self.models.values() if m.runnable for t in m.execution.get("tasks", m.tasks)})
         return s

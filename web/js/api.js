@@ -1,0 +1,54 @@
+// The only place that talks to the backend.
+
+async function req(path, opts = {}) {
+  let res;
+  try {
+    res = await fetch(path, opts);
+  } catch (e) {
+    throw new Error(`Could not reach the ChemistryAI server (${e.message}). Is it still running?`);
+  }
+  const text = await res.text();
+  let body = null;
+  try { body = text ? JSON.parse(text) : null; } catch { /* non-JSON error page */ }
+  if (!res.ok) {
+    const detail = (body && (body.detail || body.message)) || text.slice(0, 300) || res.statusText;
+    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+  }
+  return body;
+}
+
+const json = (path, payload) =>
+  req(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+
+export const api = {
+  health: () => req("/api/health"),
+  meta: () => req("/api/meta"),
+  models: (params = {}) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== "" && v !== null && v !== undefined) q.set(k, v);
+    return req(`/api/models${q.toString() ? "?" + q : ""}`);
+  },
+  model: (id) => req(`/api/models/${encodeURIComponent(id)}`),
+  task: (id) => req(`/api/tasks/${encodeURIComponent(id)}`),
+  examples: () => req("/api/examples"),
+  audit: () => req("/api/audit"),
+  query: (query, opts = {}) => json("/api/query", { query, limit: opts.limit ?? 8, only_runnable: !!opts.onlyRunnable, use_llm: opts.useLlm }),
+  chat: (sessionId, message, opts = {}) => json("/api/chat", { session_id: sessionId, message, confirm: opts.confirm, use_llm: opts.useLlm }),
+  sessions: () => req("/api/sessions"),
+  session: (id) => req(`/api/sessions/${encodeURIComponent(id)}`),
+  newSession: () => req("/api/sessions", { method: "POST" }),
+  deleteSession: (id) => req(`/api/sessions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  upload: (sessionId, file) => {
+    const fd = new FormData();
+    fd.append("file", file, file.name);
+    return req(`/api/sessions/${encodeURIComponent(sessionId)}/upload`, { method: "POST", body: fd });
+  },
+  paste: (sessionId, name, text) => {
+    const fd = new FormData();
+    fd.append("name", name);
+    fd.append("text", text);
+    return req(`/api/sessions/${encodeURIComponent(sessionId)}/paste`, { method: "POST", body: fd });
+  },
+  run: (payload) => json("/api/run", payload),
+  compare: (payload) => json("/api/compare", payload),
+};

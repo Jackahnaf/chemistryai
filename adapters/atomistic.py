@@ -14,10 +14,42 @@ from .structures import atoms_to_dict, check_elements, parse_structure
 EV_A3_TO_GPA = 160.21766208
 
 
+def count_parameters(obj, depth: int = 3) -> int:
+    """Number of learned parameters in the torch modules reachable from a calculator.
+
+    Reported with every result as evidence that a real network (not a stub) produced it.
+    Returns 0 for non-torch calculators (xTB, force fields).
+    """
+    try:
+        import torch
+    except ImportError:
+        return 0
+    seen, total = set(), 0
+
+    def walk(o, d):
+        nonlocal total
+        if o is None or id(o) in seen or d < 0:
+            return
+        seen.add(id(o))
+        if isinstance(o, torch.nn.Module):
+            total += sum(p.numel() for p in o.parameters())
+            return
+        if isinstance(o, (list, tuple)):
+            for x in o:
+                walk(x, d - 1)
+            return
+        for v in getattr(o, "__dict__", {}).values():
+            if isinstance(v, (torch.nn.Module, list, tuple)) or hasattr(v, "__dict__"):
+                walk(v, d - 1)
+
+    walk(obj, depth)
+    return total
+
+
 class ASECalculatorAdapter(Adapter):
     periodic: bool | None = None          # True: crystals only, False: molecules only, None: both
     elements: list[str] | None = None     # restrict supported elements
-    max_atoms = 300
+    max_atoms = 1000
     packages = ("ase",)
 
     def make_calculator(self):  # pragma: no cover - abstract
@@ -26,9 +58,16 @@ class ASECalculatorAdapter(Adapter):
     def load(self):
         self.calc = self.make_calculator()
 
+    def weights_version(self):
+        out = super().weights_version()
+        n = count_parameters(getattr(self, "calc", None))
+        if n:
+            out["n_parameters"] = str(n)
+        return out
+
     # ------------------------------------------------------------------ helpers
     def _atoms(self, inputs):
-        atoms = parse_structure(inputs, require_periodic=self.periodic, max_atoms=self.max_atoms)
+        atoms = parse_structure(inputs, require_periodic=self.periodic, max_atoms=int(self.config.get("max_atoms", self.max_atoms)))
         check_elements(atoms, self.elements)
         charge = int(inputs.get("charge", 0) or 0)
         if charge and not self.config.get("supports_charge"):
@@ -133,7 +172,9 @@ class ASECalculatorAdapter(Adapter):
 
 # ----------------------------------------------------------------------------- models
 class CHGNetAdapter(ASECalculatorAdapter):
-    periodic = None
+    # CHGNet's graph construction needs a periodic cell: an isolated molecule raises a
+    # singular-matrix error (found by scripts/audit_models.py), so molecules are refused.
+    periodic = True
     packages = ("chgnet", "torch", "ase", "pymatgen")
 
     def make_calculator(self):
@@ -205,6 +246,18 @@ class MatGLPESAdapter(ASECalculatorAdapter):
         if not os.path.exists(os.path.join(path, "model.pt")):
             raise AdapterError(f"MatGL weights not found at {path}. Run scripts/fetch_weights.sh.", "weights_missing")
         return PESCalculator(matgl.load_model(path))
+
+
+class OrbAdapter(ASECalculatorAdapter):
+    periodic = None
+    packages = ("orb-models", "torch", "ase")
+
+    def make_calculator(self):
+        from orb_models.forcefield import pretrained
+        from orb_models.forcefield.inference.calculator import ORBCalculator
+        variant = self.config.get("variant", "orb_v3_conservative_inf_mpa")
+        model, atoms_adapter = getattr(pretrained, variant)(device="cpu", precision="float32-high")
+        return ORBCalculator(model, atoms_adapter, device="cpu")
 
 
 class ANIAdapter(ASECalculatorAdapter):

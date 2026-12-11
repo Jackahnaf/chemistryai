@@ -42,6 +42,8 @@ STRUCT_IN = {
     "smiles": {"type": "smiles", "required": False, "description": "Alternative to 'structure' for molecules: a 3D conformer is generated with RDKit ETKDG+MMFF"},
 }
 
+STRUCT_ONLY = {k: v for k, v in STRUCT_IN.items() if k != "smiles"}
+
 TASKS: dict[str, Task] = {}
 
 
@@ -300,10 +302,11 @@ _t(Task(
     name="Gas adsorption / porous material property prediction",
     category="Computational materials science",
     description="Predict gas uptake, heat of adsorption or related properties of porous frameworks (MOFs, zeolites, COFs).",
-    input_schema={**STRUCT_IN,
-                  "gas": {"type": "string", "required": False, "description": "Adsorbate, e.g. CO2, CH4, H2", "param": True},
-                  "pressure_bar": {"type": "number", "required": False, "description": "Pressure in bar", "param": True},
-                  "temperature_K": {"type": "number", "required": False, "description": "Temperature in K", "param": True}},
+    input_schema={**STRUCT_ONLY,
+                  "gas": {"type": "string", "required": True, "description": "Adsorbate, e.g. CO2, CH4, N2, H2", "param": True},
+                  "pressure_bar": {"type": "number", "required": True, "description": "Pressure in bar", "param": True},
+                  "temperature_K": {"type": "number", "required": True, "description": "Temperature in K", "param": True},
+                  "cycles": {"type": "integer", "required": False, "description": "GCMC production cycles (default 1500)", "param": True}},
     output_description="Uptake (typically mol/kg or cm³STP/cm³) or heat of adsorption (kJ/mol) at stated conditions.",
     comparable=(ComparableField("uptake.value", "Uptake", "mol/kg", requires_same=("geometry", "gas", "pressure_bar", "temperature_K")),),
     comparison_caveat="Uptake is meaningless without the gas, pressure, temperature and whether it is absolute, excess or working capacity. Never compare across differing conditions.",
@@ -327,11 +330,45 @@ _t(Task(
     name="Porous structure geometric descriptors",
     category="Computational materials science",
     description="Geometric characterisation of a porous crystal: pore-limiting diameter, largest cavity diameter, surface area, void fraction.",
-    input_schema=STRUCT_IN,
+    input_schema={**STRUCT_ONLY,
+                  "probe_radius": {"type": "number", "required": False, "description": "Probe radius in Å (default 1.86, N2-sized)", "param": True}},
     output_description="PLD and LCD in Å, gravimetric surface area in m²/g, helium void fraction.",
     comparable=(ComparableField("pore_limiting_diameter.value", "PLD", "Å", requires_same=("geometry", "probe_radius")),),
     comparison_caveat="Geometric descriptors depend on the probe radius and atomic radii table used.",
     keywords=("pore", "pld", "lcd", "surface area", "void fraction", "zeo++", "geometry", "porosity"),
+))
+
+_t(Task(
+    id="structure.inspect",
+    name="Structure inspection",
+    category="Structure tools",
+    description="Parse a structure file and report composition, periodicity, cell, density, minimum interatomic distance and, for frameworks, the organic linkers found.",
+    input_schema=STRUCT_IN,
+    output_description="Formula, atom count, elements, cell parameters (Å, °), volume (Å³), density (g/cm³), minimum interatomic distance (Å), heuristic structure kind.",
+    keywords=("inspect", "validate", "check structure", "composition", "density"),
+))
+
+_t(Task(
+    id="structure.missing_linker",
+    name="Missing-linker defect generation",
+    category="Structure tools",
+    description="Create a missing-linker defect in a metal-organic framework by deleting whole organic linkers identified from the bonding graph.",
+    input_schema={**STRUCT_ONLY,
+                  "n_remove": {"type": "integer", "required": False, "description": "Number of linkers to delete (default 1)", "param": True},
+                  "seed": {"type": "integer", "required": False, "description": "Random seed for which linker is removed", "param": True},
+                  "linker_formula": {"type": "string", "required": False, "description": "Formula of the linker type to remove (default: most common)", "param": True}},
+    output_description="Defective structure, removed-atom formula, defect concentration and the number of exposed metal sites.",
+    keywords=("defect", "missing linker", "linker vacancy", "remove linker"),
+))
+
+_t(Task(
+    id="structure.supercell",
+    name="Supercell construction",
+    category="Structure tools",
+    description="Repeat a periodic cell along its lattice vectors.",
+    input_schema={**STRUCT_ONLY, "repeat": {"type": "array", "required": False, "description": "Repetitions along a, b, c (default [2,2,2])", "param": True}},
+    output_description="Supercell structure.",
+    keywords=("supercell", "repeat", "expand cell"),
 ))
 
 _t(Task(

@@ -1,0 +1,2108 @@
+{
+ "generated": "2026-12-11T19:12:39Z",
+ "machine": {
+  "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+  "cpu_count": 4,
+  "gpu": "none"
+ },
+ "note": "Correctness and integrity checks (formats, validity, finite-difference forces, determinism, physical sanity). Not accuracy benchmarks.",
+ "models": [
+  {
+   "model_id": "chgnet-0.3.0",
+   "name": "CHGNet",
+   "verdict": "retained",
+   "checks_passed": 13,
+   "checks_total": 13,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (crystal, CIF)",
+     "passed": true,
+     "detail": "E = -5.3138 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts POSCAR",
+     "passed": true,
+     "detail": "same energy as CIF",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "NaCl -3.668 vs Si -5.314 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "stress returned for periodic cell",
+     "passed": true,
+     "detail": "Voigt, GPa",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "refuses molecule (crystal-only scope)",
+     "passed": true,
+     "detail": "This model/task expects a periodic crystal (CIF/POSCAR with a unit cell).",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "8 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -0.1924, FD = -0.1917 eV/Å (tol 0.060)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "energy decreases",
+     "passed": true,
+     "detail": "ΔE = -0.2629 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "Si lattice constant plausible",
+     "passed": true,
+     "detail": "a = 5.460 Å",
+     "reference": "Experiment 5.431 Å; PBE gives ~5.47 Å (models trained on PBE should land near it)."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "converged",
+     "passed": true,
+     "detail": "9 steps",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.md",
+     "check": "runs, finite trajectory",
+     "passed": true,
+     "detail": "12 frames",
+     "reference": ""
+    },
+    {
+     "task": "materials.magmom",
+     "check": "non-magnetic Si has ~0 moments",
+     "passed": true,
+     "detail": "[0.0031, 0.0031, 0.0031, 0.0031, 0.0031, 0.0031, 0.0031, 0.0031]",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {
+    "weights": "chgnet 0.3.0 bundled checkpoint",
+    "n_parameters": "412525"
+   },
+   "package_versions": {
+    "chgnet": "0.4.2",
+    "torch": "2.15.0",
+    "ase": "3.30.0",
+    "pymatgen": "2026.10.24"
+   },
+   "timing_s": {
+    "atomistic.single_point": 3.44,
+    "atomistic.relax": 1.35,
+    "atomistic.md": 0.49,
+    "materials.magmom": 0.81
+   },
+   "audit_wall_s": 6.8,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "mace-mp-0-medium",
+   "name": "MACE-MP-0 (medium)",
+   "verdict": "retained",
+   "checks_passed": 12,
+   "checks_total": 12,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (crystal, CIF)",
+     "passed": true,
+     "detail": "E = -5.3418 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts POSCAR",
+     "passed": true,
+     "detail": "same energy as CIF",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "NaCl -3.382 vs Si -5.342 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "stress returned for periodic cell",
+     "passed": true,
+     "detail": "Voigt, GPa",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts molecule (XYZ)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "8 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -0.1942, FD = -0.1942 eV/Å (tol 0.060)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "energy decreases",
+     "passed": true,
+     "detail": "ΔE = -0.3867 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "Si lattice constant plausible",
+     "passed": true,
+     "detail": "a = 5.457 Å",
+     "reference": "Experiment 5.431 Å; PBE gives ~5.47 Å (models trained on PBE should land near it)."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "converged",
+     "passed": true,
+     "detail": "7 steps",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.md",
+     "check": "runs, finite trajectory",
+     "passed": true,
+     "detail": "12 frames",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {
+    "weights": "MACE-MP-0 2023-12-03 medium",
+    "n_parameters": "4688656"
+   },
+   "package_versions": {
+    "mace-torch": "0.3.17",
+    "torch": "2.15.0",
+    "e3nn": "0.4.4",
+    "ase": "3.30.0"
+   },
+   "timing_s": {
+    "atomistic.single_point": 6.96,
+    "atomistic.relax": 1.51,
+    "atomistic.md": 1.02
+   },
+   "audit_wall_s": 10.5,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "sevennet-0",
+   "name": "SevenNet-0",
+   "verdict": "retained",
+   "checks_passed": 12,
+   "checks_total": 12,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (crystal, CIF)",
+     "passed": true,
+     "detail": "E = -5.4029 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts POSCAR",
+     "passed": true,
+     "detail": "same energy as CIF",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "NaCl -3.384 vs Si -5.403 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "stress returned for periodic cell",
+     "passed": true,
+     "detail": "Voigt, GPa",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts molecule (XYZ)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "8 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -0.2625, FD = -0.2627 eV/Å (tol 0.063)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "energy decreases",
+     "passed": true,
+     "detail": "ΔE = -0.4534 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "Si lattice constant plausible",
+     "passed": true,
+     "detail": "a = 5.465 Å",
+     "reference": "Experiment 5.431 Å; PBE gives ~5.47 Å (models trained on PBE should land near it)."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "converged",
+     "passed": true,
+     "detail": "7 steps",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.md",
+     "check": "runs, finite trajectory",
+     "passed": true,
+     "detail": "12 frames",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {
+    "weights": "7net-0",
+    "n_parameters": "842623"
+   },
+   "package_versions": {
+    "sevenn": "0.13.0",
+    "torch": "2.15.0",
+    "e3nn": "0.6.0",
+    "ase": "3.30.0"
+   },
+   "timing_s": {
+    "atomistic.single_point": 5.9,
+    "atomistic.relax": 1.19,
+    "atomistic.md": 0.76
+   },
+   "audit_wall_s": 8.2,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "mattersim-v1-1m",
+   "name": "MatterSim v1 (1M)",
+   "verdict": "retained",
+   "checks_passed": 12,
+   "checks_total": 12,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (crystal, CIF)",
+     "passed": true,
+     "detail": "E = -5.4145 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts POSCAR",
+     "passed": true,
+     "detail": "same energy as CIF",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "NaCl -3.391 vs Si -5.415 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "stress returned for periodic cell",
+     "passed": true,
+     "detail": "Voigt, GPa",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts molecule (XYZ)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "8 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -0.3130, FD = -0.3128 eV/Å (tol 0.066)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "energy decreases",
+     "passed": true,
+     "detail": "ΔE = -0.4745 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "Si lattice constant plausible",
+     "passed": true,
+     "detail": "a = 5.465 Å",
+     "reference": "Experiment 5.431 Å; PBE gives ~5.47 Å (models trained on PBE should land near it)."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "converged",
+     "passed": true,
+     "detail": "8 steps",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.md",
+     "check": "runs, finite trajectory",
+     "passed": true,
+     "detail": "12 frames",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {
+    "weights": "MatterSim-v1.0.0-1M",
+    "n_parameters": "890034"
+   },
+   "package_versions": {
+    "mattersim": "1.2.3",
+    "torch": "2.15.0",
+    "ase": "3.30.0"
+   },
+   "timing_s": {
+    "atomistic.single_point": 5.83,
+    "atomistic.relax": 0.6,
+    "atomistic.md": 0.41
+   },
+   "audit_wall_s": 7.1,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "tensornet-matpes-pbe",
+   "name": "TensorNet (MatPES-PBE)",
+   "verdict": "retained",
+   "checks_passed": 12,
+   "checks_total": 12,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (crystal, CIF)",
+     "passed": true,
+     "detail": "E = -5.2439 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts POSCAR",
+     "passed": true,
+     "detail": "same energy as CIF",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "NaCl -2.739 vs Si -5.244 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "stress returned for periodic cell",
+     "passed": true,
+     "detail": "Voigt, GPa",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts molecule (XYZ)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "8 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -0.2761, FD = -0.2756 eV/Å (tol 0.064)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "energy decreases",
+     "passed": true,
+     "detail": "ΔE = -0.4129 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "Si lattice constant plausible",
+     "passed": true,
+     "detail": "a = 5.475 Å",
+     "reference": "Experiment 5.431 Å; PBE gives ~5.47 Å (models trained on PBE should land near it)."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "converged",
+     "passed": true,
+     "detail": "25 steps",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.md",
+     "check": "runs, finite trajectory",
+     "passed": true,
+     "detail": "12 frames",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {
+    "weights": "TensorNet-MatPES-PBE-v2025.1-PES",
+    "n_parameters": "837378"
+   },
+   "package_versions": {
+    "matgl": "2.2.1",
+    "torch": "2.15.0",
+    "ase": "3.30.0"
+   },
+   "timing_s": {
+    "atomistic.single_point": 4.94,
+    "atomistic.relax": 3.97,
+    "atomistic.md": 0.52
+   },
+   "audit_wall_s": 9.7,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "mace-off23-small",
+   "name": "MACE-OFF23 (small)",
+   "verdict": "retained",
+   "checks_passed": 10,
+   "checks_total": 10,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (molecule, XYZ)",
+     "passed": true,
+     "detail": "E = -4162.4490 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts SMILES (embedded 3D)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "rejects periodic input clearly",
+     "passed": true,
+     "detail": "crystal input refused with invalid_input",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "hexane vs ethanol energies differ",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "6 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -7.0251, FD = -7.0259 eV/Å (tol 0.401)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "energy decreases",
+     "passed": true,
+     "detail": "ΔE = -0.0010 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "O–H bond length plausible",
+     "passed": true,
+     "detail": "O–H = 0.958, 0.966, 0.960, 0.960 Å",
+     "reference": "Gas-phase water O–H is 0.958 Å (experiment); DFT/semi-empirical values fall in 0.95–0.99 Å."
+    },
+    {
+     "task": "atomistic.md",
+     "check": "runs, finite trajectory",
+     "passed": true,
+     "detail": "12 frames",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {
+    "weights": "MACE-OFF23 small",
+    "n_parameters": "694320"
+   },
+   "package_versions": {
+    "mace-torch": "0.3.17",
+    "torch": "2.15.0",
+    "e3nn": "0.4.4",
+    "ase": "3.30.0",
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "atomistic.single_point": 0.21,
+    "atomistic.relax": 0.12,
+    "atomistic.md": 0.25
+   },
+   "audit_wall_s": 0.9,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "mace-off23-medium",
+   "name": "MACE-OFF23 (medium)",
+   "verdict": "retained",
+   "checks_passed": 10,
+   "checks_total": 10,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (molecule, XYZ)",
+     "passed": true,
+     "detail": "E = -4162.4564 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts SMILES (embedded 3D)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "rejects periodic input clearly",
+     "passed": true,
+     "detail": "crystal input refused with invalid_input",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "hexane vs ethanol energies differ",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "6 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -7.0244, FD = -7.0259 eV/Å (tol 0.401)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "energy decreases",
+     "passed": true,
+     "detail": "ΔE = -0.0012 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "O–H bond length plausible",
+     "passed": true,
+     "detail": "O–H = 0.958, 0.966, 0.960, 0.960 Å",
+     "reference": "Gas-phase water O–H is 0.958 Å (experiment); DFT/semi-empirical values fall in 0.95–0.99 Å."
+    },
+    {
+     "task": "atomistic.md",
+     "check": "runs, finite trajectory",
+     "passed": true,
+     "detail": "12 frames",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {
+    "weights": "MACE-OFF23 medium",
+    "n_parameters": "1428368"
+   },
+   "package_versions": {
+    "mace-torch": "0.3.17",
+    "torch": "2.15.0",
+    "e3nn": "0.4.4",
+    "ase": "3.30.0",
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "atomistic.single_point": 0.15,
+    "atomistic.relax": 0.19,
+    "atomistic.md": 0.52
+   },
+   "audit_wall_s": 1.4,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "ani-2x",
+   "name": "ANI-2x",
+   "verdict": "retained",
+   "checks_passed": 10,
+   "checks_total": 10,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (molecule, XYZ)",
+     "passed": true,
+     "detail": "E = -4157.5957 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts SMILES (embedded 3D)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "rejects periodic input clearly",
+     "passed": true,
+     "detail": "crystal input refused with invalid_input",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "hexane vs ethanol energies differ",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "6 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -7.3591, FD = -7.2632 eV/Å (tol 0.413)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "energy decreases",
+     "passed": true,
+     "detail": "ΔE = -0.0166 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "O–H bond length plausible",
+     "passed": true,
+     "detail": "O–H = 0.963, 0.973, 0.965, 0.965 Å",
+     "reference": "Gas-phase water O–H is 0.958 Å (experiment); DFT/semi-empirical values fall in 0.95–0.99 Å."
+    },
+    {
+     "task": "atomistic.md",
+     "check": "runs, finite trajectory",
+     "passed": true,
+     "detail": "12 frames",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {
+    "weights": "ANI-2x ensemble",
+    "n_parameters": "13705784"
+   },
+   "package_versions": {
+    "torchani": "2.16.0",
+    "torch": "2.15.0",
+    "ase": "3.30.0"
+   },
+   "timing_s": {
+    "atomistic.single_point": 2.73,
+    "atomistic.relax": 0.26,
+    "atomistic.md": 0.16
+   },
+   "audit_wall_s": 3.9,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "gfn2-xtb",
+   "name": "GFN2-xTB (tblite)",
+   "verdict": "retained",
+   "checks_passed": 11,
+   "checks_total": 11,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (molecule, XYZ)",
+     "passed": true,
+     "detail": "E = -276.1580 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts SMILES (embedded 3D)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "rejects periodic input clearly",
+     "passed": true,
+     "detail": "crystal input refused with invalid_input",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "hexane vs ethanol energies differ",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "6 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -6.1499, FD = -6.1515 eV/Å (tol 0.358)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "energy decreases",
+     "passed": true,
+     "detail": "ΔE = -0.0087 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "O–H bond length plausible",
+     "passed": true,
+     "detail": "O–H = 0.958, 0.968, 0.960, 0.960 Å",
+     "reference": "Gas-phase water O–H is 0.958 Å (experiment); DFT/semi-empirical values fall in 0.95–0.99 Å."
+    },
+    {
+     "task": "atomistic.md",
+     "check": "runs, finite trajectory",
+     "passed": true,
+     "detail": "12 frames",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "water total energy vs reference",
+     "passed": true,
+     "detail": "E = -5.0703 Eh",
+     "reference": "GFN2-xTB water ≈ -5.07 Eh (xtb documentation example); GFN1-xTB water ≈ -5.77 Eh."
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "tblite": "0.8.0",
+    "ase": "3.30.0",
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "atomistic.single_point": 0.47,
+    "atomistic.relax": 0.03,
+    "atomistic.md": 0.03
+   },
+   "audit_wall_s": 0.7,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "gfn1-xtb",
+   "name": "GFN1-xTB (tblite)",
+   "verdict": "retained",
+   "checks_passed": 10,
+   "checks_total": 10,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (molecule, XYZ)",
+     "passed": true,
+     "detail": "E = -314.1536 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts SMILES (embedded 3D)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "rejects periodic input clearly",
+     "passed": true,
+     "detail": "crystal input refused with invalid_input",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "hexane vs ethanol energies differ",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "6 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -6.4096, FD = -6.4112 eV/Å (tol 0.371)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "energy decreases",
+     "passed": true,
+     "detail": "ΔE = -0.0062 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "O–H bond length plausible",
+     "passed": true,
+     "detail": "O–H = 0.958, 0.967, 0.959, 0.959 Å",
+     "reference": "Gas-phase water O–H is 0.958 Å (experiment); DFT/semi-empirical values fall in 0.95–0.99 Å."
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "water total energy vs reference",
+     "passed": true,
+     "detail": "E = -5.7686 Eh",
+     "reference": "GFN2-xTB water ≈ -5.07 Eh (xtb documentation example); GFN1-xTB water ≈ -5.77 Eh."
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "tblite": "0.8.0",
+    "ase": "3.30.0",
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "atomistic.single_point": 0.02,
+    "atomistic.relax": 0.03
+   },
+   "audit_wall_s": 0.1,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "pyscf-dft",
+   "name": "PySCF (DFT / Hartree-Fock)",
+   "verdict": "retained",
+   "checks_passed": 8,
+   "checks_total": 8,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (molecule, XYZ)",
+     "passed": true,
+     "detail": "E = -4151.5201 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts SMILES (embedded 3D)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "rejects periodic input clearly",
+     "passed": true,
+     "detail": "crystal input refused with invalid_input",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "hexane vs ethanol energies differ",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "6 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -7.3711, FD = -7.3727 eV/Å (tol 0.419)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "HF/STO-3G water energy",
+     "passed": true,
+     "detail": "E = -74.96315 Eh",
+     "reference": "Textbook HF/STO-3G water energy is about -74.96 Eh near the experimental geometry (Szabo & Ostlund)."
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "pyscf": "2.15.1",
+    "ase": "3.30.0",
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "atomistic.single_point": 22.82
+   },
+   "audit_wall_s": 42.3,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "admet-ai",
+   "name": "ADMET-AI",
+   "verdict": "retained",
+   "checks_passed": 15,
+   "checks_total": 15,
+   "checks": [
+    {
+     "task": "molecule.admet",
+     "check": "runs (SMILES)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.admet",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "aspirin and caffeine give different outputs",
+     "reference": ""
+    },
+    {
+     "task": "molecule.admet",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.admet",
+     "check": "rejects invalid SMILES",
+     "passed": true,
+     "detail": "RDKit could not parse SMILES 'C1CC(('.",
+     "reference": ""
+    },
+    {
+     "task": "molecule.admet",
+     "check": "probabilities in [0,1]",
+     "passed": true,
+     "detail": "41 endpoints, 31 classification",
+     "reference": ""
+    },
+    {
+     "task": "molecule.toxicity",
+     "check": "runs (SMILES)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.toxicity",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "aspirin and caffeine give different outputs",
+     "reference": ""
+    },
+    {
+     "task": "molecule.toxicity",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.toxicity",
+     "check": "rejects invalid SMILES",
+     "passed": true,
+     "detail": "RDKit could not parse SMILES 'C1CC(('.",
+     "reference": ""
+    },
+    {
+     "task": "molecule.toxicity",
+     "check": "probabilities in [0,1]",
+     "passed": true,
+     "detail": "19 endpoints, 18 classification",
+     "reference": ""
+    },
+    {
+     "task": "molecule.solubility",
+     "check": "runs (SMILES)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.solubility",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "aspirin and caffeine give different outputs",
+     "reference": ""
+    },
+    {
+     "task": "molecule.solubility",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.solubility",
+     "check": "rejects invalid SMILES",
+     "passed": true,
+     "detail": "RDKit could not parse SMILES 'C1CC(('.",
+     "reference": ""
+    },
+    {
+     "task": "molecule.solubility",
+     "check": "log S plausible for aspirin",
+     "passed": true,
+     "detail": "log S = -1.624",
+     "reference": "Experimental aspirin log S ≈ -1.7 (AqSolDB/ESOL data)"
+    }
+   ],
+   "weights_evidence": {
+    "weights": "admet-ai 2.0.1 bundled TDC models"
+   },
+   "package_versions": {
+    "admet-ai": "2.0.1",
+    "chemprop": "2.3.1",
+    "rdkit": "2026.9.2",
+    "torch": "2.15.0"
+   },
+   "timing_s": {
+    "molecule.admet": 8.16,
+    "molecule.toxicity": 0.2,
+    "molecule.solubility": 0.17
+   },
+   "audit_wall_s": 9.6,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "esol-delaney",
+   "name": "ESOL (Delaney) solubility model",
+   "verdict": "retained",
+   "checks_passed": 5,
+   "checks_total": 5,
+   "checks": [
+    {
+     "task": "molecule.solubility",
+     "check": "runs (SMILES)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.solubility",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "aspirin and caffeine give different outputs",
+     "reference": ""
+    },
+    {
+     "task": "molecule.solubility",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.solubility",
+     "check": "rejects invalid SMILES",
+     "passed": true,
+     "detail": "RDKit could not parse SMILES 'C1CC(('.",
+     "reference": ""
+    },
+    {
+     "task": "molecule.solubility",
+     "check": "log S plausible for aspirin",
+     "passed": true,
+     "detail": "log S = -1.992",
+     "reference": "Experimental aspirin log S ≈ -1.7 (AqSolDB/ESOL data)"
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "molecule.solubility": 0.04
+   },
+   "audit_wall_s": 0.0,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "rdkit-descriptors",
+   "name": "RDKit descriptor suite",
+   "verdict": "retained",
+   "checks_passed": 5,
+   "checks_total": 5,
+   "checks": [
+    {
+     "task": "molecule.descriptors",
+     "check": "runs (SMILES)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.descriptors",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "aspirin and caffeine give different outputs",
+     "reference": ""
+    },
+    {
+     "task": "molecule.descriptors",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.descriptors",
+     "check": "rejects invalid SMILES",
+     "passed": true,
+     "detail": "RDKit could not parse SMILES 'C1CC(('.",
+     "reference": ""
+    },
+    {
+     "task": "molecule.descriptors",
+     "check": "ethanol molecular weight",
+     "passed": true,
+     "detail": "46.069 g/mol",
+     "reference": "IUPAC atomic weights: C2H6O = 46.069 g/mol"
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "molecule.descriptors": 0.0
+   },
+   "audit_wall_s": 0.0,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "rdkit-qed",
+   "name": "QED (Quantitative Estimate of Drug-likeness)",
+   "verdict": "retained",
+   "checks_passed": 5,
+   "checks_total": 5,
+   "checks": [
+    {
+     "task": "molecule.druglikeness",
+     "check": "runs (SMILES)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.druglikeness",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "aspirin and caffeine give different outputs",
+     "reference": ""
+    },
+    {
+     "task": "molecule.druglikeness",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.druglikeness",
+     "check": "rejects invalid SMILES",
+     "passed": true,
+     "detail": "RDKit could not parse SMILES 'C1CC(('.",
+     "reference": ""
+    },
+    {
+     "task": "molecule.druglikeness",
+     "check": "QED in [0,1] and aspirin value",
+     "passed": true,
+     "detail": "QED(aspirin) = 0.5501",
+     "reference": "Bickerton et al. 2012 QED; RDKit gives 0.550 for aspirin"
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "molecule.druglikeness": 0.01
+   },
+   "audit_wall_s": 0.0,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "morgan-ecfp",
+   "name": "Morgan / ECFP fingerprints",
+   "verdict": "retained",
+   "checks_passed": 6,
+   "checks_total": 6,
+   "checks": [
+    {
+     "task": "molecule.embedding",
+     "check": "runs (SMILES)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.embedding",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "aspirin and caffeine give different outputs",
+     "reference": ""
+    },
+    {
+     "task": "molecule.embedding",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.embedding",
+     "check": "rejects invalid SMILES",
+     "passed": true,
+     "detail": "RDKit could not parse SMILES 'C1CC(('.",
+     "reference": ""
+    },
+    {
+     "task": "molecule.embedding",
+     "check": "fingerprint length",
+     "passed": true,
+     "detail": "24 bits set",
+     "reference": ""
+    },
+    {
+     "task": "molecule.similarity",
+     "check": "identity = 1, unrelated < 0.3",
+     "passed": true,
+     "detail": "1.0 / 0.0",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "molecule.embedding": 0.0,
+    "molecule.similarity": 0.0
+   },
+   "audit_wall_s": 0.0,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "mmff94",
+   "name": "MMFF94 conformer optimisation (RDKit)",
+   "verdict": "retained",
+   "checks_passed": 5,
+   "checks_total": 5,
+   "checks": [
+    {
+     "task": "molecule.conformer_optimization",
+     "check": "runs (SMILES)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.conformer_optimization",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "aspirin and caffeine give different outputs",
+     "reference": ""
+    },
+    {
+     "task": "molecule.conformer_optimization",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.conformer_optimization",
+     "check": "rejects invalid SMILES",
+     "passed": true,
+     "detail": "RDKit could not parse SMILES 'C1CC(('.",
+     "reference": ""
+    },
+    {
+     "task": "molecule.conformer_optimization",
+     "check": "relative energies ≥ 0 with a zero minimum",
+     "passed": true,
+     "detail": "10 conformers",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "molecule.conformer_optimization": 0.06
+   },
+   "audit_wall_s": 0.1,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "uff",
+   "name": "UFF conformer optimisation (RDKit)",
+   "verdict": "retained",
+   "checks_passed": 5,
+   "checks_total": 5,
+   "checks": [
+    {
+     "task": "molecule.conformer_optimization",
+     "check": "runs (SMILES)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.conformer_optimization",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "aspirin and caffeine give different outputs",
+     "reference": ""
+    },
+    {
+     "task": "molecule.conformer_optimization",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "molecule.conformer_optimization",
+     "check": "rejects invalid SMILES",
+     "passed": true,
+     "detail": "RDKit could not parse SMILES 'C1CC(('.",
+     "reference": ""
+    },
+    {
+     "task": "molecule.conformer_optimization",
+     "check": "relative energies ≥ 0 with a zero minimum",
+     "passed": true,
+     "detail": "10 conformers",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "molecule.conformer_optimization": 0.05
+   },
+   "audit_wall_s": 0.1,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "util-depict",
+   "name": "Structure depiction (RDKit)",
+   "verdict": "retained",
+   "checks_passed": 1,
+   "checks_total": 1,
+   "checks": [
+    {
+     "task": "util.depict",
+     "check": "returns SVG",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "util.depict": 0.0
+   },
+   "audit_wall_s": 0.0,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "rxnmapper",
+   "name": "RXNMapper",
+   "verdict": "retained",
+   "checks_passed": 3,
+   "checks_total": 3,
+   "checks": [
+    {
+     "task": "reaction.atom_mapping",
+     "check": "maps atoms, confidence in [0,1]",
+     "passed": true,
+     "detail": "O[C:4]([CH3:5])=[O:6].[CH3:1][CH2:2][OH:3]>>[CH3:1][CH2:2][O:3][C:4]([",
+     "reference": ""
+    },
+    {
+     "task": "reaction.atom_mapping",
+     "check": "every product heavy atom mapped",
+     "passed": true,
+     "detail": "[CH3:1][CH2:2][O:3][C:4]([CH3:5])=[O:6]",
+     "reference": ""
+    },
+    {
+     "task": "reaction.atom_mapping",
+     "check": "rejects invalid reaction",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {
+    "weights": "rxnmapper bundled ALBERT checkpoint"
+   },
+   "package_versions": {
+    "rxnmapper": "0.5.0",
+    "transformers": "5.27.0",
+    "torch": "2.15.0",
+    "rdkit": "2026.9.3"
+   },
+   "timing_s": {
+    "reaction.atom_mapping": 7.29
+   },
+   "audit_wall_s": 7.3,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "m3gnet-mp-2021",
+   "name": "M3GNet (MP-2021.2.8)",
+   "verdict": "repaired",
+   "checks_passed": 12,
+   "checks_total": 12,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (crystal, CIF)",
+     "passed": true,
+     "detail": "E = -5.4188 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts POSCAR",
+     "passed": true,
+     "detail": "same energy as CIF",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "NaCl -3.368 vs Si -5.419 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "stress returned for periodic cell",
+     "passed": true,
+     "detail": "Voigt, GPa",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts molecule (XYZ)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "8 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -0.1838, FD = -0.1841 eV/Å (tol 0.059)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "energy decreases",
+     "passed": true,
+     "detail": "ΔE = -0.4350 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "Si lattice constant plausible",
+     "passed": true,
+     "detail": "a = 5.456 Å",
+     "reference": "Experiment 5.431 Å; PBE gives ~5.47 Å (models trained on PBE should land near it)."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "converged",
+     "passed": true,
+     "detail": "17 steps",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.md",
+     "check": "runs, finite trajectory",
+     "passed": true,
+     "detail": "12 frames",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {
+    "weights": "M3GNet-MP-2021.2.8-PES",
+    "n_parameters": "288157"
+   },
+   "package_versions": {
+    "matgl": "1.1.3",
+    "torch": "2.2.1",
+    "ase": "3.23.0"
+   },
+   "timing_s": {
+    "atomistic.single_point": 3.49,
+    "atomistic.relax": 2.48,
+    "atomistic.md": 0.42
+   },
+   "audit_wall_s": 6.8,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "megnet-mp-eform",
+   "name": "MEGNet (MP formation energy)",
+   "verdict": "repaired",
+   "checks_passed": 3,
+   "checks_total": 3,
+   "checks": [
+    {
+     "task": "materials.formation_energy",
+     "check": "NaCl strongly exothermic",
+     "passed": true,
+     "detail": "ΔHf(NaCl) = -2.114 eV/atom",
+     "reference": "Materials Project lists NaCl near -2.1 eV/atom; the experimental ΔHf is -4.26 eV per formula unit = -2.13 eV/atom."
+    },
+    {
+     "task": "materials.formation_energy",
+     "check": "element has ~zero formation energy",
+     "passed": true,
+     "detail": "ΔHf(Si) = 0.025 eV/atom",
+     "reference": "By definition an element in its reference state has ΔHf = 0."
+    },
+    {
+     "task": "materials.formation_energy",
+     "check": "rejects non-periodic input",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {
+    "weights": "MEGNet-MP-2018.6.1-Eform"
+   },
+   "package_versions": {
+    "matgl": "1.1.3",
+    "torch": "2.2.1",
+    "pymatgen": "2024.11.13"
+   },
+   "timing_s": {
+    "materials.formation_energy": 0.03
+   },
+   "audit_wall_s": 0.1,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "cgcnn",
+   "name": "CGCNN",
+   "verdict": "repaired",
+   "checks_passed": 5,
+   "checks_total": 5,
+   "checks": [
+    {
+     "task": "materials.formation_energy",
+     "check": "NaCl strongly exothermic",
+     "passed": true,
+     "detail": "ΔHf(NaCl) = -2.118 eV/atom",
+     "reference": "Materials Project lists NaCl near -2.1 eV/atom; the experimental ΔHf is -4.26 eV per formula unit = -2.13 eV/atom."
+    },
+    {
+     "task": "materials.formation_energy",
+     "check": "element has ~zero formation energy",
+     "passed": true,
+     "detail": "ΔHf(Si) = 0.086 eV/atom",
+     "reference": "By definition an element in its reference state has ΔHf = 0."
+    },
+    {
+     "task": "materials.formation_energy",
+     "check": "rejects non-periodic input",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "materials.property_prediction",
+     "check": "Si band gap plausible (PBE scale)",
+     "passed": true,
+     "detail": "0.940 eV",
+     "reference": "PBE band gap of Si is ~0.6 eV (experiment 1.12 eV); a model trained on MP PBE should sit in that range."
+    },
+    {
+     "task": "materials.property_prediction",
+     "check": "NaCl gap > Si gap",
+     "passed": true,
+     "detail": "NaCl 4.79 eV",
+     "reference": "NaCl is a wide-gap insulator (PBE ~5 eV, experiment 8.5 eV)."
+    }
+   ],
+   "weights_evidence": {
+    "weights": "txie-93/cgcnn pre-trained/ (band-gap, bulk-moduli, efermi, final-energy-per-atom, formation-energy-per-atom, poisson-ratio, shear-moduli)"
+   },
+   "package_versions": {
+    "torch": "2.15.0",
+    "pymatgen": "2026.10.24"
+   },
+   "timing_s": {
+    "materials.formation_energy": 0.07,
+    "materials.property_prediction": 0.01
+   },
+   "audit_wall_s": 0.1,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "orb-v3",
+   "name": "Orb v3 (conservative, MPtrj+Alexandria)",
+   "verdict": "repaired",
+   "checks_passed": 12,
+   "checks_total": 12,
+   "checks": [
+    {
+     "task": "atomistic.single_point",
+     "check": "runs (crystal, CIF)",
+     "passed": true,
+     "detail": "E = -5.4152 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts POSCAR",
+     "passed": true,
+     "detail": "same energy as CIF",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "input sensitivity",
+     "passed": true,
+     "detail": "NaCl -3.389 vs Si -5.415 eV/atom",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "stress returned for periodic cell",
+     "passed": true,
+     "detail": "Voigt, GPa",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "accepts molecule (XYZ)",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "output validity",
+     "passed": true,
+     "detail": "8 atoms, forces (n,3), units eV and eV/Å",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "deterministic",
+     "passed": true,
+     "detail": "repeat gives the same energy",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.single_point",
+     "check": "forces = -dE/dx (finite difference)",
+     "passed": true,
+     "detail": "model F_x = -0.1955, FD = -0.1956 eV/Å (tol 0.060)",
+     "reference": "A conservative potential's forces must equal the negative energy gradient."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "energy decreases",
+     "passed": true,
+     "detail": "ΔE = -0.4282 eV",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "Si lattice constant plausible",
+     "passed": true,
+     "detail": "a = 5.468 Å",
+     "reference": "Experiment 5.431 Å; PBE gives ~5.47 Å (models trained on PBE should land near it)."
+    },
+    {
+     "task": "atomistic.relax",
+     "check": "converged",
+     "passed": true,
+     "detail": "6 steps",
+     "reference": ""
+    },
+    {
+     "task": "atomistic.md",
+     "check": "runs, finite trajectory",
+     "passed": true,
+     "detail": "12 frames",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {
+    "weights": "orb-v3-conservative-inf-mpa-20250404",
+    "n_parameters": "25510582"
+   },
+   "package_versions": {
+    "orb-models": "0.7.0",
+    "torch": "2.15.0",
+    "ase": "3.30.0"
+   },
+   "timing_s": {
+    "atomistic.single_point": 18.37,
+    "atomistic.relax": 1.6,
+    "atomistic.md": 1.57
+   },
+   "audit_wall_s": 22.9,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "zeopp",
+   "name": "Zeo++",
+   "verdict": "repaired",
+   "checks_passed": 3,
+   "checks_total": 3,
+   "checks": [
+    {
+     "task": "materials.structure_descriptors",
+     "check": "IRMOF-1 pore sizes",
+     "passed": true,
+     "detail": "LCD 15.0272 Å, PLD 8.1623 Å",
+     "reference": "CoRE MOF 2019 lists IRMOF-1 (MOF-5) with LCD ≈ 15 Å and PLD ≈ 8 Å."
+    },
+    {
+     "task": "materials.structure_descriptors",
+     "check": "IRMOF-1 surface area",
+     "passed": true,
+     "detail": "ASA 3661.21 m²/g",
+     "reference": "Geometric N2-probe surface area of MOF-5 is ~3,500-3,800 m²/g in the simulation literature."
+    },
+    {
+     "task": "materials.structure_descriptors",
+     "check": "dense solid has no accessible pores",
+     "passed": true,
+     "detail": "Si ASA 0.0 m²/g",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "pyzeo": "0.2.0",
+    "ase": "3.30.0"
+   },
+   "timing_s": {
+    "materials.structure_descriptors": 3.26
+   },
+   "audit_wall_s": 3.8,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "raspa2",
+   "name": "RASPA2",
+   "verdict": "repaired",
+   "checks_passed": 4,
+   "checks_total": 4,
+   "checks": [
+    {
+     "task": "materials.adsorption",
+     "check": "runs, uptake with error bar",
+     "passed": true,
+     "detail": "3.519 ± 0.947 mol/kg at 5 bar",
+     "reference": ""
+    },
+    {
+     "task": "materials.adsorption",
+     "check": "uptake increases with pressure",
+     "passed": true,
+     "detail": "0.1 bar 0.070 → 5 bar 3.519 mol/kg",
+     "reference": ""
+    },
+    {
+     "task": "materials.adsorption",
+     "check": "CO2/IRMOF-1 order of magnitude",
+     "passed": true,
+     "detail": "3.52 mol/kg at 298 K, 5 bar",
+     "reference": "Simulated and measured CO2 isotherms of MOF-5 give roughly 3-5 mol/kg near 5 bar at room temperature (e.g. Walton et al., JACS 2008)."
+    },
+    {
+     "task": "materials.adsorption",
+     "check": "rejects unknown adsorbate",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "RASPA2": "2.0.4",
+    "ase": "3.30.0"
+   },
+   "timing_s": {
+    "materials.adsorption": 9.15
+   },
+   "audit_wall_s": 13.2,
+   "audited": "2026-12-11"
+  },
+  {
+   "model_id": "chemistryai-structure-tools",
+   "name": "ChemistryAI structure tools",
+   "verdict": "added",
+   "checks_passed": 5,
+   "checks_total": 5,
+   "checks": [
+    {
+     "task": "structure.inspect",
+     "check": "MOF recognised, linkers counted",
+     "passed": true,
+     "detail": "[{'formula': 'C8H4O4', 'count': 24}]",
+     "reference": "IRMOF-1 conventional cell: Zn32O104C192H96 = 8 Zn4O nodes, 24 BDC linkers"
+    },
+    {
+     "task": "structure.missing_linker",
+     "check": "removes exactly one C8H4O4 linker",
+     "passed": true,
+     "detail": "{'formula': 'C184H92O100Zn32', 'n_atoms': 408}",
+     "reference": ""
+    },
+    {
+     "task": "structure.missing_linker",
+     "check": "refuses a non-MOF",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "structure.supercell",
+     "check": "2x2x2 has 8x atoms",
+     "passed": true,
+     "detail": "",
+     "reference": ""
+    },
+    {
+     "task": "structure.inspect",
+     "check": "rejects garbage input",
+     "passed": true,
+     "detail": "Could not parse CIF: ",
+     "reference": ""
+    }
+   ],
+   "weights_evidence": {},
+   "package_versions": {
+    "ase": "3.30.0",
+    "numpy": "2.4.6"
+   },
+   "timing_s": {
+    "structure.inspect": 0.08,
+    "structure.missing_linker": 0.06,
+    "structure.supercell": 0.0
+   },
+   "audit_wall_s": 0.1,
+   "audited": "2026-12-11"
+  }
+ ]
+}
