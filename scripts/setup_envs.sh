@@ -10,7 +10,7 @@ command -v uv >/dev/null || { echo "uv is required: https://docs.astral.sh/uv/  
 # on macOS, so pinned installs are on by default only on Linux. Override with CHEMISTRYAI_PINNED=0/1.
 if [ "$(uname -s)" = "Darwin" ]; then PINNED_DEFAULT=0; else PINNED_DEFAULT=1; fi
 
-mkenv () {                       # mkenv <name> <packages...>   (CHEMISTRYAI_ENV_PYTHON overrides the version)
+build_env () {                   # build_env <name> <packages...>
   local name=$1; shift
   echo "=== envs/$name"
   uv venv "envs/$name" --python "${ENV_PY:-$PY}" -q
@@ -18,6 +18,16 @@ mkenv () {                       # mkenv <name> <packages...>   (CHEMISTRYAI_ENV
     uv pip install --python "envs/$name/bin/python" -r "envs/specs/$name.txt" -q
   else
     uv pip install --python "envs/$name/bin/python" "$@" -q
+  fi
+}
+# A model environment that fails to build must not stop the rest of the setup: the
+# models that need it report it as unavailable, and everything else still works.
+FAILED_ENVS=""
+mkenv () {                       # mkenv <name> <packages...>   (CHEMISTRYAI_ENV_PYTHON overrides the version)
+  local name=$1
+  if ! build_env "$@"; then
+    FAILED_ENVS="$FAILED_ENVS $name"
+    echo "warning: envs/$name did not build; its models will report the environment as unavailable"
   fi
 }
 
@@ -47,4 +57,8 @@ uv pip install --python .venv/bin/python fastapi "uvicorn[standard]" pyyaml pyda
 
 bash scripts/fetch_weights.sh || echo "warning: weight download failed; MatGL models will report weights_missing"
 echo
+if [ -n "$FAILED_ENVS" ]; then
+  echo "Built with warnings. These model environments failed:$FAILED_ENVS"
+  echo "Their models stay listed but will not run here until the environment builds (see the errors above)."
+fi
 echo "Done. Start the server with: .venv/bin/uvicorn chemistryai.api:app --port 8000"
