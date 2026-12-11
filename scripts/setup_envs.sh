@@ -43,7 +43,7 @@ mkenv matgldgl  "matgl==1.1.3" "dgl==2.1.0" "torch==2.2.1" "torchdata==0.7.1" "a
 
 # the web application itself
 uv venv .venv --python "$PY" -q
-uv pip install --python .venv/bin/python fastapi "uvicorn[standard]" pyyaml pydantic pytest httpx python-multipart ase numpy -q   # ase/numpy only for scripts/audit_models.py
+uv pip install --python .venv/bin/python fastapi "uvicorn[standard]" pyyaml pydantic pytest httpx python-multipart ase numpy anthropic -q   # ase/numpy only for scripts/audit_models.py
 
 bash scripts/fetch_weights.sh || echo "warning: weight download failed; MatGL models will report weights_missing"
 echo
