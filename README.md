@@ -93,11 +93,7 @@ More detail is in `docs/ARCHITECTURE.md`.
 
 ## Known limitations
 
-- The app is for exploration and screening. Its outputs are model predictions, not measurements, and they carry the limits in each model's record.
-- Nothing is reported as an uncertainty unless the model provides one.
-- Some models have hard constraints. CHGNet and MatterSim need a periodic crystal, and each model refuses structures above its atom limit.
-- **Not yet verified:** the Claude-based planning path has not been run with a live key. The workspace has been checked in a real browser, but the registry and audit views have only been checked through their API responses.
-- On macOS, the RASPA2 adsorption model does not build.
+ChemistryAI is built for exploration and screening, not for replacing measurement, so every output carries the limits in its model's record. The Claude planning path has not yet been run with a live API key, and the RASPA2 adsorption model does not build on macOS.
 
 ## Development
 
