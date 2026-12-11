@@ -1,301 +1,430 @@
-"""Model discovery: natural-language query interpretation + structured filtering.
+"""Model discovery: understand a scientific objective, then rank the models that can serve it.
 
-Deliberately dependency-free and deterministic: the query is parsed into a
-structured intent (task, input type, domain, chemistry) with explicit evidence,
-then scored against registry metadata. Every recommendation carries the reasons
-that produced it, so a researcher can see why a model was suggested rather than
-trusting an opaque ranking.
+Two layers, in this order:
+
+1. **Concept matching** (always, offline, deterministic). The query is matched against
+   `registry/ontology.yaml`, which maps how researchers *phrase* problems onto the
+   registry's task ids, with the role each task plays for that concept (direct / partial /
+   supporting). The ontology never names a model: models are reached only through the
+   tasks they declare, so the registry can change without touching this file.
+
+2. **LLM interpretation** (optional, when an API key is configured). `chemistryai.llm`
+   maps a query onto the *same* concept and task vocabulary. It can recognise phrasing the
+   lexicon misses, but it can only choose from ids that exist, and it never selects a model
+   or decides whether something is executable. The deterministic layer always runs, so
+   discovery works with no key at all.
+
+Then scoring: models that implement a matched task are ranked by how well their declared
+capability fits the objective (role, input format, system type, domain, whether they run
+here, verified audit, sourced benchmarks). Every recommendation carries the reasons that
+produced it and what it cannot do. If no model can perform the task, that is stated,
+together with the registry's gap note and the closest valid alternative.
 """
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
+from typing import Any
+
+import yaml
 
 from .registry import Model, get_registry
 from .tasks import TASKS
 
-# --------------------------------------------------------------------------- lexicon
-# phrase -> (task_id, weight). Longer phrases score higher and are matched first.
-TASK_PHRASES: list[tuple[str, str, float]] = [
-    ("formation energy", "materials.formation_energy", 5),
-    ("energy above hull", "materials.formation_energy", 4),
-    ("thermodynamic stability", "materials.formation_energy", 4),
-    ("stability of a crystal", "materials.formation_energy", 4),
-    ("convex hull", "materials.formation_energy", 4),
-    ("band gap", "materials.property_prediction", 5),
-    ("bulk modulus", "materials.property_prediction", 4),
-    ("elastic", "materials.property_prediction", 3),
-    ("dielectric", "materials.property_prediction", 3),
-    ("crystal property", "materials.property_prediction", 4),
-    ("adsorption", "materials.adsorption", 5),
-    ("gas uptake", "materials.adsorption", 5),
-    ("uptake", "materials.adsorption", 3),
-    ("co2 capture", "materials.adsorption", 5),
-    ("carbon capture", "materials.adsorption", 5),
-    ("isotherm", "materials.adsorption", 4),
-    ("henry coefficient", "materials.adsorption", 4),
-    ("working capacity", "materials.adsorption", 4),
-    ("catalyst", "materials.catalysis", 4),
-    ("catalysis", "materials.catalysis", 4),
-    ("adsorption energy", "materials.catalysis", 4),
-    ("surface", "materials.catalysis", 2),
-    ("pore size", "materials.structure_descriptors", 5),
-    ("pore limiting diameter", "materials.structure_descriptors", 5),
-    ("surface area", "materials.structure_descriptors", 4),
-    ("void fraction", "materials.structure_descriptors", 4),
-    ("porosity", "materials.structure_descriptors", 4),
-    ("magnetic moment", "materials.magmom", 5),
-    ("magmom", "materials.magmom", 5),
-    ("magnetism", "materials.magmom", 4),
-    ("energy and forces", "atomistic.single_point", 5),
-    ("forces", "atomistic.single_point", 3),
-    ("single point", "atomistic.single_point", 5),
-    ("stress", "atomistic.single_point", 3),
-    ("potential energy", "atomistic.single_point", 3),
-    ("interatomic potential", "atomistic.single_point", 4),
-    ("relax", "atomistic.relax", 5),
-    ("optimize the geometry", "atomistic.relax", 5),
-    ("optimise the geometry", "atomistic.relax", 5),
-    ("geometry optimization", "atomistic.relax", 5),
-    ("geometry optimisation", "atomistic.relax", 5),
-    ("structure optimization", "atomistic.relax", 5),
-    ("minimise the energy", "atomistic.relax", 4),
-    ("minimize the energy", "atomistic.relax", 4),
-    ("lattice parameter", "atomistic.relax", 3),
-    ("molecular dynamics", "atomistic.md", 5),
-    (" md ", "atomistic.md", 3),
-    ("simulate", "atomistic.md", 2),
-    ("trajectory", "atomistic.md", 3),
-    ("solubility", "molecule.solubility", 5),
-    ("logs", "molecule.solubility", 3),
-    ("how soluble", "molecule.solubility", 5),
-    ("dissolve", "molecule.solubility", 3),
-    ("toxic", "molecule.toxicity", 5),
-    ("toxicity", "molecule.toxicity", 5),
-    ("mutagen", "molecule.toxicity", 4),
-    ("ames", "molecule.toxicity", 4),
-    ("herg", "molecule.toxicity", 4),
-    ("ld50", "molecule.toxicity", 4),
-    ("safety", "molecule.toxicity", 2),
-    ("admet", "molecule.admet", 5),
-    ("pharmacokinetic", "molecule.admet", 4),
-    ("bioavailability", "molecule.admet", 4),
-    ("clearance", "molecule.admet", 4),
-    ("absorption", "molecule.admet", 3),
-    ("metabolism", "molecule.admet", 4),
-    ("cyp", "molecule.admet", 4),
-    ("blood brain", "molecule.admet", 4),
-    ("descriptor", "molecule.descriptors", 4),
-    ("logp", "molecule.descriptors", 4),
-    ("tpsa", "molecule.descriptors", 4),
-    ("molecular weight", "molecule.descriptors", 4),
-    ("lipinski", "molecule.descriptors", 4),
-    ("physicochemical", "molecule.descriptors", 4),
-    ("drug-like", "molecule.druglikeness", 5),
-    ("drug like", "molecule.druglikeness", 5),
-    ("druglike", "molecule.druglikeness", 5),
-    ("qed", "molecule.druglikeness", 5),
-    ("embedding", "molecule.embedding", 5),
-    ("fingerprint", "molecule.embedding", 5),
-    ("representation", "molecule.embedding", 4),
-    ("featuriz", "molecule.embedding", 4),
-    ("similar", "molecule.similarity", 4),
-    ("tanimoto", "molecule.similarity", 5),
-    ("conformer", "molecule.conformer_optimization", 5),
-    ("3d structure", "molecule.conformer_optimization", 4),
-    ("force field", "molecule.conformer_optimization", 3),
-    ("atom map", "reaction.atom_mapping", 5),
-    ("atom-map", "reaction.atom_mapping", 5),
-    ("mapping", "reaction.atom_mapping", 3),
-    ("retrosynthe", "reaction.retrosynthesis", 5),
-    ("synthesis route", "reaction.retrosynthesis", 5),
-    ("how do i make", "reaction.retrosynthesis", 4),
-    ("precursor", "reaction.retrosynthesis", 4),
-    ("product of", "reaction.forward_prediction", 4),
-    ("predict the product", "reaction.forward_prediction", 5),
-    ("forward prediction", "reaction.forward_prediction", 5),
-    ("what will this make", "reaction.forward_prediction", 4),
-    ("yield", "reaction.yield_prediction", 5),
-    ("reaction condition", "reaction.condition_prediction", 5),
-    ("which solvent", "reaction.condition_prediction", 4),
-    ("which catalyst", "reaction.condition_prediction", 4),
-]
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ONTOLOGY_PATH = os.path.join(ROOT, "registry", "ontology.yaml")
 
-DOMAIN_PHRASES = {
-    "metal-organic frameworks": ["mof", "metal-organic", "metal organic framework"],
-    "zeolites": ["zeolite"],
-    "inorganic crystals": ["crystal", "cif", "perovskite", "oxide", "alloy", "solid", "lattice", "unit cell", "metal oxide"],
-    "batteries": ["battery", "cathode", "anode", "li-ion", "lithium"],
-    "organic molecules": ["molecule", "smiles", "organic", "small molecule", "ligand"],
-    "drug-like small molecules": ["drug", "pharma", "medicinal", "compound library", "lead"],
-    "heterogeneous catalysis": ["catalyst", "catalysis", "slab", "electrocatalys"],
-    "organic reactions": ["reaction", "synthesis", "retrosynthesis", "reagent"],
+ROLE_WEIGHT = {"direct": 1.0, "partial": 0.55, "supporting": 0.3}
+ROLE_TEXT = {
+    "direct": "computes this quantity directly",
+    "partial": "gives part of the answer or an approximation",
+    "supporting": "is a preparatory or complementary step",
 }
 
-INPUT_PHRASES = {
-    "SMILES": ["smiles", "molecule", "compound", "drug", "ligand"],
-    "CIF": ["cif", "crystal", "unit cell", "framework", "mof", "zeolite", "perovskite"],
-    "XYZ": ["xyz", "coordinates", "conformer", "cluster"],
-    "reaction SMILES": ["reaction smiles", "reaction", "retrosynthesis", "yield"],
-}
 
-SMILES_RE = re.compile(r"(?<![\w])((?=[^\s]*[A-Za-z])[A-Za-z0-9@+\-\[\]\(\)=#$%/\\\.]{4,})(?![\w])")
-RXN_RE = re.compile(r"\S+>>\S+")
+# --------------------------------------------------------------------------- ontology
+@dataclass(frozen=True)
+class Concept:
+    id: str
+    label: str
+    terms: tuple[str, ...]
+    weak: tuple[str, ...]
+    tasks: dict[str, str]
+    systems: tuple[str, ...]
+    note: str = ""
+    gap: str = ""
+    alternatives: str = ""
+    ambiguous: str = ""
+
+    def to_dict(self):
+        return {"id": self.id, "label": self.label, "tasks": self.tasks, "note": self.note,
+                "gap": self.gap, "alternatives": self.alternatives}
 
 
+@dataclass(frozen=True)
+class Ontology:
+    concepts: tuple[Concept, ...]
+    systems: dict[str, tuple[str, ...]]
+
+    @property
+    def by_id(self) -> dict[str, Concept]:
+        return {c.id: c for c in self.concepts}
+
+
+@lru_cache(maxsize=1)
+def get_ontology(path: str = ONTOLOGY_PATH) -> Ontology:
+    with open(path) as fh:
+        raw = yaml.safe_load(fh)
+    concepts = []
+    for d in raw["concepts"]:
+        concepts.append(Concept(
+            id=d["id"], label=d["label"], terms=tuple(str(t).lower() for t in d.get("terms", [])),
+            weak=tuple(str(t).lower() for t in d.get("weak", [])), tasks=dict(d.get("tasks") or {}),
+            systems=tuple(d.get("systems", [])), note=d.get("note", ""), gap=d.get("gap", ""),
+            alternatives=d.get("alternatives", ""), ambiguous=d.get("ambiguous", "")))
+    systems = {k: tuple(str(x).lower() for x in v) for k, v in raw["systems"].items()}
+    unknown = {t for c in concepts for t in c.tasks if t not in TASKS}
+    if unknown:
+        raise ValueError(f"ontology references unknown task ids: {sorted(unknown)}")
+    return Ontology(tuple(concepts), systems)
+
+
+# --------------------------------------------------------------------------- input detection
+RXN_RE = re.compile(r"[A-Za-z0-9@+\-\[\]()=#$%/\\.]+>>[A-Za-z0-9@+\-\[\]()=#$%/\\.]+")
+SMILES_CHARS = set("CNOSPFIBrclnosapHKLiNaMgZnSe0123456789()[]=#@+-/\\%.")
+STOPWORDS = {"the", "and", "for", "with", "this", "that", "from", "what", "which", "how", "can",
+             "predict", "calculate", "compute", "model", "models", "want", "need", "structure",
+             "energy", "crystal", "molecule", "material", "data", "file", "smiles", "about", "using"}
+
+
+def looks_like_smiles(token: str) -> bool:
+    if len(token) < 3 or token.lower() in STOPWORDS or not set(token) <= SMILES_CHARS:
+        return False
+    if not any(c.isupper() for c in token):
+        return False
+    if any(c in token for c in "()[]=#") or re.fullmatch(r"[CNOScnos][CNOScnos0-9]{2,}", token):
+        return True
+    return False
+
+
+def detect_inputs(text: str) -> dict:
+    """Structures, SMILES or reactions typed straight into the query."""
+    found: dict[str, Any] = {}
+    low = text.lower()
+    if "_cell_length_a" in low or "\ndata_" in low or low.lstrip().startswith("data_"):
+        found["structure"] = text
+        found["format"] = "cif"
+        return found
+    rxn = RXN_RE.search(text)
+    if rxn:
+        found["reaction_smiles"] = rxn.group(0)
+        return found
+    for tok in re.split(r"[\s,;\"']+", text.strip()):
+        tok = tok.strip(".?!")
+        if looks_like_smiles(tok):
+            found["smiles"] = tok
+            break
+    return found
+
+
+# --------------------------------------------------------------------------- intent
 @dataclass
 class Intent:
     text: str
-    tasks: list[tuple[str, float]] = field(default_factory=list)
-    domains: list[str] = field(default_factory=list)
-    input_types: list[str] = field(default_factory=list)
+    concepts: list[tuple[str, float]] = field(default_factory=list)   # (concept_id, weight 0-1)
+    systems: list[str] = field(default_factory=list)
     detected_inputs: dict = field(default_factory=dict)
     evidence: list[str] = field(default_factory=list)
+    source: str = "lexicon"                                            # lexicon | lexicon+llm | llm
+    llm: dict = field(default_factory=dict)
+
+    @property
+    def tasks(self) -> list[tuple[str, float, str, str]]:
+        """(task_id, weight, role, concept_id), best first, de-duplicated by task."""
+        onto = get_ontology().by_id
+        best: dict[str, tuple[float, str, str]] = {}
+        for cid, cw in self.concepts:
+            for task, role in onto[cid].tasks.items():
+                w = cw * ROLE_WEIGHT.get(role, 0.3)
+                if task not in best or w > best[task][0]:
+                    best[task] = (w, role, cid)
+        return sorted(((t, w, r, c) for t, (w, r, c) in best.items()), key=lambda x: -x[1])
 
     @property
     def primary_task(self) -> str | None:
-        return self.tasks[0][0] if self.tasks else None
+        t = self.tasks
+        return t[0][0] if t else None
+
+    def to_dict(self):
+        onto = get_ontology().by_id
+        return {
+            "source": self.source,
+            "concepts": [{"id": c, "label": onto[c].label, "weight": round(w, 2),
+                          "gap": onto[c].gap, "note": onto[c].note} for c, w in self.concepts],
+            "tasks_detected": [{"id": t, "name": TASKS[t].name, "role": r, "concept": c, "weight": round(w, 2)}
+                               for t, w, r, c in self.tasks],
+            "systems": self.systems,
+            "detected_inputs": {k: (v[:120] + "…" if isinstance(v, str) and len(v) > 120 else v)
+                                for k, v in self.detected_inputs.items()},
+            "evidence": self.evidence,
+            "llm": self.llm,
+        }
 
 
-def parse_query(text: str) -> Intent:
-    low = f" {text.lower()} "
+def _phrase_in(phrase: str, padded: str) -> bool:
+    return f" {phrase} " in padded or padded.startswith(f"{phrase} ") or padded.endswith(f" {phrase}")
+
+
+def parse_query(text: str, *, use_llm: bool = False) -> Intent:
+    """Deterministic concept matching, optionally refined by the LLM layer."""
+    onto = get_ontology()
+    clean = re.sub(r"[^\w\s\-+()\[\]=#>/\\.,]", " ", text.lower())
+    padded = f" {re.sub(r'[.,;:!?]', ' ', clean)} "
     intent = Intent(text=text)
 
     scores: dict[str, float] = {}
-    for phrase, task, weight in TASK_PHRASES:
-        if phrase in low:
-            scores[task] = scores.get(task, 0) + weight * (1 + 0.05 * len(phrase.split()))
-            intent.evidence.append(f"matched '{phrase.strip()}' -> {TASKS[task].name}")
-    intent.tasks = sorted(scores.items(), key=lambda kv: -kv[1])
+    for c in onto.concepts:
+        hits = []
+        for term in c.terms:
+            if _phrase_in(term, padded):
+                hits.append((term, 1.0 + 0.08 * term.count(" ")))
+        for term in c.weak:
+            if _phrase_in(term, padded):
+                hits.append((term, 0.5))
+        if hits:
+            term, w = max(hits, key=lambda x: x[1])
+            scores[c.id] = max(scores.get(c.id, 0.0), min(w, 1.2))
+            intent.evidence.append(f"'{term}' → {c.label}")
 
-    for dom, kws in DOMAIN_PHRASES.items():
-        if any(k in low for k in kws):
-            intent.domains.append(dom)
-    for itype, kws in INPUT_PHRASES.items():
-        if any(k in low for k in kws):
-            intent.input_types.append(itype)
+    for sysname, kws in onto.systems.items():
+        if any(_phrase_in(k, padded) for k in kws):
+            intent.systems.append(sysname)
 
-    rxn = RXN_RE.search(text)
-    if rxn:
-        intent.detected_inputs["reaction_smiles"] = rxn.group(0)
-        intent.evidence.append("found a reaction SMILES in the query")
-        if "reaction SMILES" not in intent.input_types:
-            intent.input_types.append("reaction SMILES")
-    elif "smiles" in low:
-        for cand in SMILES_RE.findall(text):
-            if cand.lower() in {"smiles", "string", "molecule", "predict", "solubility"}:
-                continue
-            if any(c in cand for c in "()=#[]") or re.fullmatch(r"[CNOSPFIBrcnosp0-9]{4,}", cand):
-                intent.detected_inputs["smiles"] = cand
-                intent.evidence.append(f"found a candidate SMILES in the query: {cand}")
-                break
-    if "cif" in low:
-        intent.evidence.append("query mentions CIF, so periodic-structure models are preferred")
+    intent.detected_inputs = detect_inputs(text)
+    if intent.detected_inputs:
+        kinds = ", ".join(intent.detected_inputs)
+        intent.evidence.append(f"found input in the query: {kinds}")
+
+    intent.concepts = sorted(((c, min(w, 1.0)) for c, w in scores.items()), key=lambda kv: -kv[1])
+
+    if use_llm:
+        from .llm import interpret_query
+        res = interpret_query(text, lexicon_concepts=[c for c, _ in intent.concepts])
+        intent.llm = res
+        if res.get("ok"):
+            merged = dict(intent.concepts)
+            for item in res.get("concepts", []):
+                cid, conf = item.get("id"), float(item.get("confidence", 0.6))
+                if cid in onto.by_id:
+                    if cid not in merged:
+                        intent.evidence.append(f"language model read the request as: {onto.by_id[cid].label}")
+                    merged[cid] = max(merged.get(cid, 0.0), min(conf, 1.0))
+            for s in res.get("systems", []):
+                if s in onto.systems and s not in intent.systems:
+                    intent.systems.append(s)
+            intent.concepts = sorted(merged.items(), key=lambda kv: -kv[1])
+            intent.source = "lexicon+llm" if scores else "llm"
     return intent
 
 
+# --------------------------------------------------------------------------- scoring
 @dataclass
 class Recommendation:
     model: Model
     task: str
+    role: str
+    concept: str
     score: float
     reasons: list[str]
+    caveats: list[str]
 
     def to_dict(self):
-        t = TASKS[self.task]
-        m = self.model
+        t, m = TASKS[self.task], self.model
+        onto = get_ontology().by_id
+        runnable = m.runnable and self.task in m.executable_tasks
         return {
-            "model_id": m.id, "name": m.name, "version": m.version, "status": m.status,
-            "runnable_here": m.runnable and self.task in m.execution.get("tasks", []),
-            "status_detail": m.status_detail,
-            "task": self.task, "task_name": t.name, "score": round(self.score, 2),
-            "why": self.reasons,
-            "inputs_required": m.inputs,
-            "outputs": m.outputs,
-            "benchmarks": [b.__dict__ for b in m.benchmarks],
-            "limitations": m.limitations,
-            "license": m.license, "paper": m.paper, "code": m.code,
-            "category": m.category, "domain": m.domain,
+            "model_id": m.id, "name": m.name, "version": m.version, "category": m.category,
+            "status": m.status, "runnable_here": runnable, "is_tool": m.is_tool,
+            "task": self.task, "task_name": t.name, "role": self.role, "role_description": ROLE_TEXT[self.role],
+            "concept": self.concept, "concept_label": onto[self.concept].label,
+            "score": round(self.score, 2), "why": self.reasons, "caveats": self.caveats,
+            "accomplishes": ("This model can perform the requested calculation." if self.role == "direct"
+                             else "This model contributes to the request but does not answer it on its own."),
+            "inputs_required": m.inputs, "input_schema": t.input_schema, "outputs": m.outputs,
+            "output_description": t.output_description,
+            "scope": m.raw.get("scope", {}), "benchmarks": [b.__dict__ for b in m.benchmarks],
+            "limitations": m.limitations, "license": m.license, "paper": m.paper, "code": m.code,
+            "domain": m.domain, "audit": {"verdict": m.audit.get("verdict"), "checks_passed": m.audit.get("checks_passed"),
+                                          "checks_total": m.audit.get("checks_total")},
+            "all_executable_tasks": m.executable_tasks,
         }
 
 
-def recommend(query: str, *, limit: int = 8, registry=None, only_runnable: bool = False) -> dict:
-    reg = registry or get_registry()
-    intent = parse_query(query)
-    if not intent.tasks:
-        return {"query": query, "intent": _intent_dict(intent),
-                "recommendations": [],
-                "message": ("No scientific task could be identified in that request. Try naming what you want to "
-                            "predict (for example 'formation energy', 'aqueous solubility', 'atom mapping', "
-                            "'relax this crystal') or browse by filters."),
-                "task_options": [{"id": t.id, "name": t.name, "category": t.category} for t in TASKS.values() if t.category != "Utility"]}
+def _system_fit(model: Model, systems: list[str]) -> tuple[float, str | None]:
+    """Does the model handle the kind of system the query is about?"""
+    scope = model.raw.get("scope") or {}
+    kinds = scope.get("systems") or []
+    if not kinds or not systems:
+        return 0.0, None
+    wants_periodic = any(s in ("crystal", "mof", "zeolite", "porous", "surface") for s in systems)
+    wants_molecule = any(s in ("molecule", "drug", "protein") for s in systems)
+    if wants_periodic and "crystal" not in kinds:
+        return -4.0, f"Takes {' and '.join(kinds)} input only, but the request is about a periodic solid"
+    if wants_molecule and "molecule" not in kinds and not wants_periodic:
+        return -4.0, f"Takes {' and '.join(kinds)} input only, but the request is about a molecule"
+    if wants_periodic and "crystal" in kinds:
+        return 2.0, "Handles periodic structures"
+    if wants_molecule and "molecule" in kinds:
+        return 2.0, "Handles isolated molecules"
+    return 0.0, None
 
-    top = intent.tasks[0][1]
-    recs: list[Recommendation] = []
-    for task_id, tscore in intent.tasks[:3]:
-        rel = tscore / top
+
+def _input_fit(model: Model, intent: Intent) -> tuple[float, str | None]:
+    if not intent.detected_inputs:
+        return 0.0, None
+    have = set(intent.detected_inputs)
+    declared = " ".join(model.inputs).lower()
+    if "reaction_smiles" in have and "reaction" in declared:
+        return 2.0, "Accepts the reaction SMILES in your request"
+    if "smiles" in have and "smiles" in declared:
+        return 2.0, "Accepts the SMILES in your request"
+    if "structure" in have and any(f in declared for f in ("cif", "poscar")):
+        return 2.0, "Accepts the structure in your request"
+    return 0.0, None
+
+
+def _rank(intent: Intent, reg, *, limit: int, only_runnable: bool, include_tools: bool) -> list[Recommendation]:
+    recs: dict[str, Recommendation] = {}
+    for task_id, weight, role, concept in intent.tasks:
+        task = TASKS[task_id]
         for m in reg.for_task(task_id):
-            if m.category == "Utility":
+            if m.category == "Utility" or (m.is_tool and not include_tools and role != "direct"):
                 continue
-            runnable = m.runnable and task_id in m.execution.get("tasks", [])
+            runnable = m.runnable and task_id in m.executable_tasks
             if only_runnable and not runnable:
                 continue
-            score, reasons = 0.0, []
-            score += 10 * rel
-            reasons.append(f"Implements {TASKS[task_id].name}, which matches the request" +
-                           ("" if rel == 1 else " (secondary interpretation of the query)"))
+            score = 10.0 * weight
+            reasons = [f"Implements {task.name}, which {ROLE_TEXT[role]} for '{get_ontology().by_id[concept].label}'"]
+            caveats: list[str] = []
             if runnable:
                 score += 6
-                reasons.append("Executable inside ChemistryAI on this deployment")
-            elif m.status == "partial":
-                score += 1.5
-                reasons.append(f"Partially integrated: {m.status_detail.strip().splitlines()[0] if m.status_detail else 'limited here'}")
+                reasons.append("Runs here with its own pretrained weights" if m.weights.get("pretrained")
+                               else "Runs here (deterministic algorithm, no learned weights)")
             else:
-                reasons.append("Catalog entry: documentation and an external execution pathway only")
-            for d in intent.domains:
-                if any(d.lower() in x.lower() or x.lower() in d.lower() for x in m.domain):
-                    score += 2.5
-                    reasons.append(f"Covers the {d} domain mentioned in the request")
-                    break
-            for it in intent.input_types:
-                if it.lower() in [i.lower() for i in m.inputs]:
+                caveats.append(m.status_detail or "Not executable in this deployment")
+            sfit, sreason = _system_fit(m, intent.systems)
+            score += sfit
+            if sreason and sfit > 0:
+                reasons.append(sreason)
+            elif sreason:
+                caveats.append(sreason)
+            ifit, ireason = _input_fit(m, intent)
+            score += ifit
+            if ireason:
+                reasons.append(ireason)
+            for d in intent.systems:
+                if any(d in x.lower() or x.lower() in d for x in m.domain):
                     score += 1.5
-                    reasons.append(f"Accepts {it} input")
+                    reasons.append(f"Its documented domain covers {d}")
                     break
             if m.benchmarks:
                 score += 1.0
                 b = m.benchmarks[0]
-                reasons.append(f"Has a sourced benchmark: {b.metric} = {b.value} on {b.dataset} ({b.evidence})")
-            if m.weights.get("pretrained"):
-                score += 0.5
-            recs.append(Recommendation(m, task_id, score, reasons))
+                reasons.append(f"Sourced benchmark: {b.metric} = {b.value} on {b.dataset} ({b.evidence})")
+            else:
+                caveats.append("No sourced accuracy benchmark is recorded for this model")
+            a = m.audit
+            if a.get("verdict") and a.get("verdict") != "failing":
+                score += 1.0
+                reasons.append(f"Passed {a.get('checks_passed')}/{a.get('checks_total')} audit checks in this deployment")
+            if m.limitations:
+                caveats.append(m.limitations[0])
+            if task.comparison_caveat:
+                caveats.append(task.comparison_caveat)
+            prev = recs.get(m.id)
+            if prev is None or score > prev.score:
+                recs[m.id] = Recommendation(m, task_id, role, concept, score, reasons, caveats)
+    return sorted(recs.values(), key=lambda r: -r.score)[:limit]
 
-    best: dict[str, Recommendation] = {}
-    for r in recs:
-        if r.model.id not in best or r.score > best[r.model.id].score:
-            best[r.model.id] = r
-    out = sorted(best.values(), key=lambda r: -r.score)[:limit]
+
+def recommend(query: str, *, limit: int = 8, registry=None, only_runnable: bool = False,
+              use_llm: bool | None = None, include_tools: bool = True) -> dict:
+    """Interpret a scientific objective and rank the models that can serve it."""
+    from .llm import llm_available
+
+    reg = registry or get_registry()
+    onto = get_ontology()
+    if use_llm is None:
+        use_llm = llm_available()
+    intent = parse_query(query, use_llm=use_llm)
+
+    if not intent.concepts:
+        return {
+            "query": query, "intent": intent.to_dict(), "recommendations": [], "gaps": [], "comparable_now": [],
+            "message": ("No computational objective could be identified in that request. Say what you want to "
+                        "predict, compute or simulate — for example 'the formation energy of a ternary oxide', "
+                        "'CO2 uptake in a MOF at 1 bar', 'whether this compound is mutagenic' — or browse the "
+                        "registry by task."),
+            "task_options": [{"id": t.id, "name": t.name, "category": t.category} for t in TASKS.values()
+                             if t.category != "Utility"],
+        }
+
+    recs = _rank(intent, reg, limit=limit, only_runnable=only_runnable, include_tools=include_tools)
+
+    # What the registry cannot do for this request: a concept the ontology marks as a gap,
+    # or one whose tasks have no executable model at all.
+    gaps = []
+    for cid, _ in intent.concepts:
+        c = onto.by_id[cid]
+        direct_here = [t for t, role in c.tasks.items() if role == "direct" and reg.executable_for_task(t)]
+        if direct_here and not c.gap:
+            continue
+        partial_here = [t for t, role in c.tasks.items() if role != "direct" and reg.executable_for_task(t)]
+        pending = {p["id"]: p for t in c.tasks for p in reg.pending_for_task(t)}
+        if c.gap:
+            reason = c.gap
+        elif partial_here:
+            reason = (f"No model here computes {c.label.lower()} directly. "
+                      "These related calculations are available and each gives part of the picture: "
+                      + ", ".join(TASKS[t].name for t in partial_here) + ".")
+        elif c.tasks:
+            reason = ("No model in this deployment performs "
+                      + " or ".join(TASKS[t].name for t in c.tasks) + ".")
+        else:
+            reason = "No model in the registry covers this."
+        gaps.append({
+            "concept": cid, "label": c.label,
+            "reason": reason,
+            "alternatives": c.alternatives or c.note,
+            "partial_coverage": [TASKS[t].name for t in partial_here],
+            "known_models_not_available": [{"id": p["id"], "name": p["name"], "why": p.get("status_detail", "")}
+                                           for p in pending.values()],
+        })
 
     primary = intent.primary_task
-    comparable = [r.model.id for r in out if r.task == primary and r.model.runnable and primary in r.model.execution.get("tasks", [])]
-    task = TASKS[primary]
+    task = TASKS[primary] if primary else None
+    direct = [r for r in recs if r.role == "direct" and r.model.runnable and r.task in r.model.executable_tasks]
+    comparable = [r.model.id for r in direct if r.task == primary]
+
+    ambiguous = next((onto.by_id[c].ambiguous for c, _ in intent.concepts if onto.by_id[c].ambiguous), "")
+    message = None
+    if not recs:
+        message = "No model in the registry covers this request. The gaps below say why, and what can be done instead."
+    elif not direct:
+        message = ("No model here can perform the request end to end. The models below contribute part of it — "
+                   "each card says which part — and the gaps explain what is missing.")
     return {
         "query": query,
-        "intent": _intent_dict(intent),
-        "task": {"id": task.id, "name": task.name, "category": task.category,
-                 "description": task.description, "input_schema": task.input_schema,
-                 "output_description": task.output_description,
-                 "comparison_caveat": task.comparison_caveat},
-        "recommendations": [r.to_dict() for r in out],
+        "intent": intent.to_dict(),
+        "task": None if not task else {
+            "id": task.id, "name": task.name, "category": task.category, "description": task.description,
+            "input_schema": task.input_schema, "output_description": task.output_description,
+            "comparison_caveat": task.comparison_caveat},
+        "recommendations": [r.to_dict() for r in recs],
+        "gaps": gaps,
         "comparable_now": comparable,
-        "message": None if any(r["runnable_here"] for r in [x.to_dict() for x in out]) else
-                   ("No model for this task can be executed on this deployment. The entries below are documented "
-                    "with their real execution pathway (install command, weights location and hardware needs), and "
-                    "the reason each one cannot run here is stated on its card."),
+        "ambiguous": ambiguous,
+        "message": message,
     }
-
-
-def _intent_dict(i: Intent) -> dict:
-    return {"tasks_detected": [{"id": t, "name": TASKS[t].name, "score": round(s, 2)} for t, s in i.tasks],
-            "domains": i.domains, "input_types": i.input_types,
-            "detected_inputs": i.detected_inputs, "evidence": i.evidence}

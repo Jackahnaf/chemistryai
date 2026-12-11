@@ -63,6 +63,9 @@ metadata_sources:
   - "https://github.com/swansonk14/admet_ai"
   - "https://pypi.org/pypi/admet-ai/json (accessed 2026-12-09)"
 comparison_group: {solubility_definition: "AqSolDB curated aqueous solubility, log10(mol/L)"}
+scope:
+  systems: [molecule]
+  elements: organic  # drug-like organic chemistry
 ---
 id: esol-delaney
 name: ESOL (Delaney) solubility model
@@ -118,6 +121,9 @@ install: {command: "uv pip install rdkit"}
 keywords: [esol, solubility, delaney, logs, baseline, linear model, aqueous]
 metadata_sources: ["https://pubs.acs.org/doi/10.1021/ci034243x", "https://www.rdkit.org/"]
 comparison_group: {solubility_definition: "Delaney intrinsic aqueous solubility, log10(mol/L)"}
+scope:
+  systems: [molecule]
+  elements: organic  # drug-like organic chemistry
 ---
 id: rdkit-descriptors
 name: RDKit descriptor suite
@@ -158,6 +164,9 @@ execution:
 install: {command: "uv pip install rdkit"}
 keywords: [rdkit, descriptors, logp, tpsa, lipinski, molecular weight, physicochemical]
 metadata_sources: ["https://www.rdkit.org/", "https://pypi.org/pypi/rdkit/json (accessed 2026-12-09)"]
+scope:
+  systems: [molecule]
+  elements: organic  # drug-like organic chemistry
 ---
 id: rdkit-qed
 name: QED (Quantitative Estimate of Drug-likeness)
@@ -197,6 +206,9 @@ execution:
 install: {command: "uv pip install rdkit"}
 keywords: [qed, drug-likeness, bickerton, triage, desirability]
 metadata_sources: ["https://www.nature.com/articles/nchem.1243", "https://www.rdkit.org/docs/"]
+scope:
+  systems: [molecule]
+  elements: organic  # drug-like organic chemistry
 ---
 id: morgan-ecfp
 name: Morgan / ECFP fingerprints
@@ -238,6 +250,9 @@ execution:
 install: {command: "uv pip install rdkit"}
 keywords: [ecfp, morgan, fingerprint, embedding, similarity, tanimoto, representation]
 metadata_sources: ["https://pubs.acs.org/doi/10.1021/ci100050t", "https://www.rdkit.org/docs/"]
+scope:
+  systems: [molecule]
+  elements: organic  # drug-like organic chemistry
 ---
 id: mmff94
 name: MMFF94 conformer optimisation (RDKit)
@@ -280,6 +295,9 @@ install: {command: "uv pip install rdkit"}
 keywords: [mmff94, force field, conformer, etkdg, 3d structure, geometry]
 metadata_sources: ["https://www.rdkit.org/docs/", "https://doi.org/10.1021/acs.jcim.5b00654"]
 comparison_group: {forcefield_family: classical}
+scope:
+  systems: [molecule]
+  elements: organic  # drug-like organic chemistry
 ---
 id: uff
 name: UFF conformer optimisation (RDKit)
@@ -320,6 +338,9 @@ install: {command: "uv pip install rdkit"}
 keywords: [uff, force field, conformer, periodic table, metal]
 metadata_sources: ["https://pubs.acs.org/doi/10.1021/ja00051a040", "https://www.rdkit.org/docs/"]
 comparison_group: {forcefield_family: classical}
+scope:
+  systems: [molecule]
+  elements: all
 ---
 id: util-depict
 name: Structure depiction (RDKit)
@@ -343,3 +364,6 @@ execution: {adapter: "adapters.molecular:DepictAdapter", env: chem, tasks: [util
 install: {command: "uv pip install rdkit"}
 keywords: [depiction, draw, svg, utility]
 metadata_sources: ["https://www.rdkit.org/docs/"]
+scope:
+  systems: [molecule]
+  elements: organic  # drug-like organic chemistry

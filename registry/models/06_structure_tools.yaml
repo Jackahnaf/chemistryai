@@ -1,0 +1,46 @@
+# ChemistryAI's own deterministic structure utilities. They are tools, not models:
+# no learned parameters, no predictions. The agent uses them to inspect uploads and to
+# build inputs for multi-step workflows (for example missing-linker MOF defects).
+---
+id: chemistryai-structure-tools
+name: ChemistryAI structure tools
+version: "1.0 (ASE neighbour lists, covalent radii)"
+category: Structure tools
+tasks: [structure.inspect, structure.missing_linker, structure.supercell]
+description: >-
+  Deterministic structure utilities: parse and validate an uploaded structure (composition,
+  cell, density, overlapping atoms, organic linkers), build supercells, and generate
+  missing-linker defects in metal-organic frameworks by deleting whole linkers found
+  from the bonding graph.
+status: working
+status_detail: "Runs in the 'chem' environment. No learned parameters."
+paper: {}
+code:
+  repo: "this repository (adapters/structure_tools.py)"
+  package: null
+license:
+  spdx: "same as ChemistryAI"
+  source: "this repository"
+inputs: [CIF, POSCAR, XYZ, PDB]
+outputs: ["structure summary", "defective structure (CIF/XYZ)", "supercell (CIF/XYZ)"]
+domain: [metal-organic frameworks, inorganic crystals, organic molecules, structure preparation]
+elements: "Any element ASE knows"
+hardware: {minimum: CPU, recommended: CPU, verified_here: CPU}
+dependencies: {python: ">=3.10", key: [ase, numpy], isolated_env: chem}
+weights: {pretrained: false, bundled_with_package: false, note: "Deterministic algorithm, no learned parameters."}
+benchmarks: []
+limitations:
+  - "Linker identification is a bonding heuristic (covalent radii x 1.15 with metal-ligand bonds cut); unusual nodes or disordered CIFs can confuse it."
+  - "Missing-linker defects are created without capping groups, so the defect cell is not charge-balanced; it is an idealised model."
+  - "Structure-kind labels (MOF, zeolite-like, ...) are heuristics, not a classifier."
+execution:
+  adapter: "adapters.structure_tools:StructureToolsAdapter"
+  env: chem
+  tasks: [structure.inspect, structure.missing_linker, structure.supercell]
+keywords: [structure, inspect, validate, defect, missing linker, supercell, mof]
+metadata_sources: ["this repository"]
+comparison_group: {}
+scope:
+  systems: [crystal, molecule]
+  elements: all
+  max_atoms: 20000

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-09T03:55:07Z",
+  "generated": "2026-12-11T18:49:40Z",
   "machine": {
-    "platform": "Linux-6.18.44-fc-v1401-x86_64-with-glibc2.39",
-    "python": "3.11.15",
+    "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+    "python": "3.11.18",
     "cpu_count": 4,
     "gpu": "none"
   },
@@ -13,11 +13,11 @@
       "model_name": "CHGNet",
       "task": "atomistic.single_point",
       "ok": true,
-      "wall_s": 2.81,
+      "wall_s": 8.24,
       "timing": {
-        "load_s": 2.677,
-        "compute_s": 0.072,
-        "total_s": 2.749
+        "load_s": 8.046,
+        "compute_s": 0.115,
+        "total_s": 8.166
       },
       "versions": {
         "chgnet": "0.4.2",
@@ -39,8 +39,8 @@
       "wall_s": 0.03,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.031,
-        "total_s": 0.031
+        "compute_s": 0.026,
+        "total_s": 0.026
       },
       "versions": {
         "chgnet": "0.4.2",
@@ -59,11 +59,11 @@
       "model_name": "CHGNet",
       "task": "atomistic.md",
       "ok": true,
-      "wall_s": 0.33,
+      "wall_s": 0.3,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.327,
-        "total_s": 0.327
+        "compute_s": 0.3,
+        "total_s": 0.3
       },
       "versions": {
         "chgnet": "0.4.2",
@@ -78,11 +78,11 @@
       "model_name": "CHGNet",
       "task": "materials.magmom",
       "ok": true,
-      "wall_s": 0.07,
+      "wall_s": 0.04,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.07,
-        "total_s": 0.07
+        "compute_s": 0.042,
+        "total_s": 0.042
       },
       "versions": {
         "chgnet": "0.4.2",
@@ -97,11 +97,11 @@
       "model_name": "MACE-MP-0 (medium)",
       "task": "atomistic.single_point",
       "ok": true,
-      "wall_s": 4.93,
+      "wall_s": 12.63,
       "timing": {
-        "load_s": 4.609,
-        "compute_s": 0.238,
-        "total_s": 4.848
+        "load_s": 12.289,
+        "compute_s": 0.287,
+        "total_s": 12.577
       },
       "versions": {
         "mace-torch": "0.3.17",
@@ -120,11 +120,11 @@
       "model_name": "MACE-MP-0 (medium)",
       "task": "atomistic.relax",
       "ok": true,
-      "wall_s": 0.03,
+      "wall_s": 0.05,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.032,
-        "total_s": 0.032
+        "compute_s": 0.045,
+        "total_s": 0.045
       },
       "versions": {
         "mace-torch": "0.3.17",
@@ -143,11 +143,11 @@
       "model_name": "MACE-MP-0 (medium)",
       "task": "atomistic.md",
       "ok": true,
-      "wall_s": 0.82,
+      "wall_s": 0.86,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.82,
-        "total_s": 0.82
+        "compute_s": 0.856,
+        "total_s": 0.856
       },
       "versions": {
         "mace-torch": "0.3.17",
@@ -162,11 +162,11 @@
       "model_name": "SevenNet-0",
       "task": "atomistic.single_point",
       "ok": true,
-      "wall_s": 5.3,
+      "wall_s": 12.21,
       "timing": {
-        "load_s": 5.186,
-        "compute_s": 0.068,
-        "total_s": 5.254
+        "load_s": 12.039,
+        "compute_s": 0.103,
+        "total_s": 12.142
       },
       "versions": {
         "sevenn": "0.13.0",
@@ -185,11 +185,11 @@
       "model_name": "SevenNet-0",
       "task": "atomistic.relax",
       "ok": true,
-      "wall_s": 0.03,
+      "wall_s": 0.05,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.026,
-        "total_s": 0.026
+        "compute_s": 0.044,
+        "total_s": 0.044
       },
       "versions": {
         "sevenn": "0.13.0",
@@ -208,11 +208,11 @@
       "model_name": "SevenNet-0",
       "task": "atomistic.md",
       "ok": true,
-      "wall_s": 0.34,
+      "wall_s": 0.4,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.336,
-        "total_s": 0.336
+        "compute_s": 0.4,
+        "total_s": 0.4
       },
       "versions": {
         "sevenn": "0.13.0",
@@ -227,11 +227,11 @@
       "model_name": "MatterSim v1 (1M)",
       "task": "atomistic.single_point",
       "ok": true,
-      "wall_s": 4.88,
+      "wall_s": 12.87,
       "timing": {
-        "load_s": 4.733,
-        "compute_s": 0.101,
-        "total_s": 4.834
+        "load_s": 12.611,
+        "compute_s": 0.202,
+        "total_s": 12.813
       },
       "versions": {
         "mattersim": "1.2.3",
@@ -249,11 +249,11 @@
       "model_name": "MatterSim v1 (1M)",
       "task": "atomistic.relax",
       "ok": true,
-      "wall_s": 0.03,
+      "wall_s": 0.07,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.023,
-        "total_s": 0.023
+        "compute_s": 0.06,
+        "total_s": 0.06
       },
       "versions": {
         "mattersim": "1.2.3",
@@ -271,11 +271,11 @@
       "model_name": "MatterSim v1 (1M)",
       "task": "atomistic.md",
       "ok": true,
-      "wall_s": 0.27,
+      "wall_s": 0.23,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.268,
-        "total_s": 0.268
+        "compute_s": 0.229,
+        "total_s": 0.229
       },
       "versions": {
         "mattersim": "1.2.3",
@@ -289,11 +289,11 @@
       "model_name": "TensorNet (MatPES-PBE)",
       "task": "atomistic.single_point",
       "ok": true,
-      "wall_s": 4.15,
+      "wall_s": 11.68,
       "timing": {
-        "load_s": 4.0,
-        "compute_s": 0.098,
-        "total_s": 4.098
+        "load_s": 11.427,
+        "compute_s": 0.201,
+        "total_s": 11.628
       },
       "versions": {
         "matgl": "2.2.1",
@@ -311,11 +311,11 @@
       "model_name": "TensorNet (MatPES-PBE)",
       "task": "atomistic.relax",
       "ok": true,
-      "wall_s": 0.25,
+      "wall_s": 0.42,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.25,
-        "total_s": 0.25
+        "compute_s": 0.415,
+        "total_s": 0.415
       },
       "versions": {
         "matgl": "2.2.1",
@@ -333,11 +333,11 @@
       "model_name": "TensorNet (MatPES-PBE)",
       "task": "atomistic.md",
       "ok": true,
-      "wall_s": 0.4,
+      "wall_s": 0.31,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.4,
-        "total_s": 0.4
+        "compute_s": 0.31,
+        "total_s": 0.31
       },
       "versions": {
         "matgl": "2.2.1",
@@ -351,11 +351,11 @@
       "model_name": "MACE-OFF23 (small)",
       "task": "atomistic.single_point",
       "ok": true,
-      "wall_s": 0.19,
+      "wall_s": 0.6,
       "timing": {
-        "load_s": 0.127,
-        "compute_s": 0.057,
-        "total_s": 0.184
+        "load_s": 0.542,
+        "compute_s": 0.059,
+        "total_s": 0.602
       },
       "versions": {
         "mace-torch": "0.3.17",
@@ -375,11 +375,11 @@
       "model_name": "MACE-OFF23 (small)",
       "task": "atomistic.relax",
       "ok": true,
-      "wall_s": 0.06,
+      "wall_s": 0.07,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.057,
-        "total_s": 0.057
+        "compute_s": 0.073,
+        "total_s": 0.073
       },
       "versions": {
         "mace-torch": "0.3.17",
@@ -399,11 +399,11 @@
       "model_name": "MACE-OFF23 (small)",
       "task": "atomistic.md",
       "ok": true,
-      "wall_s": 0.14,
+      "wall_s": 0.19,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.14,
-        "total_s": 0.14
+        "compute_s": 0.19,
+        "total_s": 0.19
       },
       "versions": {
         "mace-torch": "0.3.17",
@@ -419,11 +419,11 @@
       "model_name": "MACE-OFF23 (medium)",
       "task": "atomistic.single_point",
       "ok": true,
-      "wall_s": 0.97,
+      "wall_s": 0.61,
       "timing": {
-        "load_s": 0.888,
-        "compute_s": 0.082,
-        "total_s": 0.971
+        "load_s": 0.521,
+        "compute_s": 0.089,
+        "total_s": 0.61
       },
       "versions": {
         "mace-torch": "0.3.17",
@@ -443,11 +443,11 @@
       "model_name": "MACE-OFF23 (medium)",
       "task": "atomistic.relax",
       "ok": true,
-      "wall_s": 0.1,
+      "wall_s": 0.09,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.099,
-        "total_s": 0.099
+        "compute_s": 0.089,
+        "total_s": 0.089
       },
       "versions": {
         "mace-torch": "0.3.17",
@@ -487,11 +487,11 @@
       "model_name": "ANI-2x",
       "task": "atomistic.single_point",
       "ok": true,
-      "wall_s": 3.25,
+      "wall_s": 7.96,
       "timing": {
-        "load_s": 2.287,
-        "compute_s": 0.909,
-        "total_s": 3.196
+        "load_s": 4.934,
+        "compute_s": 2.943,
+        "total_s": 7.878
       },
       "versions": {
         "torchani": "2.16.0",
@@ -509,11 +509,11 @@
       "model_name": "ANI-2x",
       "task": "atomistic.relax",
       "ok": true,
-      "wall_s": 0.1,
+      "wall_s": 0.09,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.093,
-        "total_s": 0.093
+        "compute_s": 0.09,
+        "total_s": 0.09
       },
       "versions": {
         "torchani": "2.16.0",
@@ -534,8 +534,8 @@
       "wall_s": 0.1,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.095,
-        "total_s": 0.095
+        "compute_s": 0.102,
+        "total_s": 0.102
       },
       "versions": {
         "torchani": "2.16.0",
@@ -549,11 +549,11 @@
       "model_name": "GFN2-xTB (tblite)",
       "task": "atomistic.single_point",
       "ok": true,
-      "wall_s": 0.6,
+      "wall_s": 1.32,
       "timing": {
-        "load_s": 0.102,
-        "compute_s": 0.421,
-        "total_s": 0.524
+        "load_s": 0.281,
+        "compute_s": 0.966,
+        "total_s": 1.249
       },
       "versions": {
         "tblite": "0.8.0",
@@ -570,11 +570,11 @@
       "model_name": "GFN2-xTB (tblite)",
       "task": "atomistic.relax",
       "ok": true,
-      "wall_s": 0.02,
+      "wall_s": 0.04,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.016,
-        "total_s": 0.016
+        "compute_s": 0.035,
+        "total_s": 0.035
       },
       "versions": {
         "tblite": "0.8.0",
@@ -582,7 +582,7 @@
         "rdkit": "2026.9.3"
       },
       "sample_output": {
-        "value": -276.16509214704234,
+        "value": -276.1650921470421,
         "unit": "eV"
       }
     },
@@ -591,11 +591,11 @@
       "model_name": "GFN2-xTB (tblite)",
       "task": "atomistic.md",
       "ok": true,
-      "wall_s": 0.04,
+      "wall_s": 0.02,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.034,
-        "total_s": 0.034
+        "compute_s": 0.023,
+        "total_s": 0.023
       },
       "versions": {
         "tblite": "0.8.0",
@@ -608,11 +608,11 @@
       "model_name": "GFN1-xTB (tblite)",
       "task": "atomistic.single_point",
       "ok": true,
-      "wall_s": 0.01,
+      "wall_s": 0.02,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.012,
-        "total_s": 0.013
+        "compute_s": 0.015,
+        "total_s": 0.015
       },
       "versions": {
         "tblite": "0.8.0",
@@ -632,8 +632,8 @@
       "wall_s": 0.01,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.01,
-        "total_s": 0.01
+        "compute_s": 0.009,
+        "total_s": 0.009
       },
       "versions": {
         "tblite": "0.8.0",
@@ -641,7 +641,7 @@
         "rdkit": "2026.9.3"
       },
       "sample_output": {
-        "value": -314.15888277766715,
+        "value": -314.1588827776669,
         "unit": "eV"
       }
     },
@@ -650,11 +650,11 @@
       "model_name": "PySCF (DFT / Hartree-Fock)",
       "task": "atomistic.single_point",
       "ok": true,
-      "wall_s": 3.24,
+      "wall_s": 5.27,
       "timing": {
-        "load_s": 0.451,
-        "compute_s": 2.712,
-        "total_s": 3.164
+        "load_s": 1.143,
+        "compute_s": 4.075,
+        "total_s": 5.22
       },
       "versions": {
         "pyscf": "2.15.1",
@@ -662,7 +662,7 @@
         "rdkit": "2026.9.3"
       },
       "sample_output": {
-        "value": -4151.520092148547,
+        "value": -4151.52009214854,
         "unit": "eV"
       }
     },
@@ -671,11 +671,11 @@
       "model_name": "ADMET-AI",
       "task": "molecule.admet",
       "ok": true,
-      "wall_s": 5.8,
+      "wall_s": 17.25,
       "timing": {
-        "load_s": 5.568,
-        "compute_s": 0.169,
-        "total_s": 5.737
+        "load_s": 16.949,
+        "compute_s": 0.204,
+        "total_s": 17.157
       },
       "versions": {
         "admet-ai": "2.0.1",
@@ -690,11 +690,11 @@
       "model_name": "ADMET-AI",
       "task": "molecule.toxicity",
       "ok": true,
-      "wall_s": 0.16,
+      "wall_s": 0.18,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.162,
-        "total_s": 0.162
+        "compute_s": 0.174,
+        "total_s": 0.174
       },
       "versions": {
         "admet-ai": "2.0.1",
@@ -712,8 +712,8 @@
       "wall_s": 0.17,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.164,
-        "total_s": 0.164
+        "compute_s": 0.171,
+        "total_s": 0.171
       },
       "versions": {
         "admet-ai": "2.0.1",
@@ -732,11 +732,11 @@
       "model_name": "ESOL (Delaney) solubility model",
       "task": "molecule.solubility",
       "ok": true,
-      "wall_s": 0.07,
+      "wall_s": 0.23,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.061,
-        "total_s": 0.064
+        "compute_s": 0.227,
+        "total_s": 0.228
       },
       "versions": {
         "rdkit": "2026.9.3"
@@ -784,8 +784,8 @@
       "wall_s": 0.01,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.014,
-        "total_s": 0.014
+        "compute_s": 0.005,
+        "total_s": 0.005
       },
       "versions": {
         "rdkit": "2026.9.3"
@@ -811,11 +811,11 @@
       "model_name": "MMFF94 conformer optimisation (RDKit)",
       "task": "molecule.conformer_optimization",
       "ok": true,
-      "wall_s": 0.05,
+      "wall_s": 0.08,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.046,
-        "total_s": 0.046
+        "compute_s": 0.076,
+        "total_s": 0.076
       },
       "versions": {
         "rdkit": "2026.9.3"
@@ -829,7 +829,7 @@
       "wall_s": 0.01,
       "timing": {
         "load_s": 0.0,
-        "compute_s": 0.009,
+        "compute_s": 0.008,
         "total_s": 0.009
       },
       "versions": {
@@ -856,11 +856,11 @@
       "model_name": "RXNMapper",
       "task": "reaction.atom_mapping",
       "ok": true,
-      "wall_s": 5.68,
+      "wall_s": 10.36,
       "timing": {
-        "load_s": 5.594,
-        "compute_s": 0.039,
-        "total_s": 5.633
+        "load_s": 10.156,
+        "compute_s": 0.072,
+        "total_s": 10.229
       },
       "versions": {
         "rxnmapper": "0.5.0",

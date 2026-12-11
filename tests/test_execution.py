@@ -89,15 +89,16 @@ def test_rxnmapper():
     assert ":" in r.outputs["mapped_reaction_smiles"]
 
 
-def test_catalog_only_model_refuses_to_run():
-    r = runner.run("orb-v3", "atomistic.single_point", {"structure": CIF, "format": "cif"})
-    assert not r.ok and r.error["kind"] == "not_executable"
-    assert "catalog-only" in r.error["message"]
+def test_model_refuses_task_it_does_not_execute():
+    r = runner.run("orb-v3", "molecule.solubility", {"smiles": "CCO"})
+    assert not r.ok and r.error["kind"] == "unsupported_task"
 
 
-def test_partial_model_refuses_to_run():
-    r = runner.run("m3gnet-mp-2021", "atomistic.single_point", {"structure": CIF, "format": "cif"})
-    assert not r.ok and r.error["kind"] == "not_executable"
+def test_parked_model_is_not_in_active_registry():
+    """Models blocked by the sandbox are parked in registry/pending, never silently runnable."""
+    import pytest
+    with pytest.raises(KeyError):
+        runner.run("aizynthfinder", "reaction.retrosynthesis", {"smiles": "CCO"})
 
 
 def test_comparison_flags_incompatible_contexts():

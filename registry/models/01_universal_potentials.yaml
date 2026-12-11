@@ -31,7 +31,7 @@ license:
   spdx: "BSD-3-Clause (modified)"
   source: "PyPI metadata for chgnet 0.4.2 (License :: OSI Approved :: BSD License, 'Modified BSD')"
   notes: "Check the repository LICENSE for the exact modified-BSD text before commercial use."
-inputs: [CIF, POSCAR, XYZ, SMILES, "pymatgen Structure", "ASE Atoms"]
+inputs: [CIF, POSCAR, "extended XYZ with a cell", "pymatgen Structure", "ASE Atoms"]
 outputs: ["energy (eV)", "energy per atom (eV/atom)", "forces (eV/A)", "stress (GPa)", "magnetic moments (muB)"]
 domain: [inorganic crystals, solid-state materials, batteries, oxides]
 elements: "89 elements (Z = 1-94 excluding noble-gas/actinide gaps covered by MPtrj)"
@@ -95,6 +95,10 @@ metadata_sources:
   - "https://github.com/CederGroupHub/chgnet"
   - "https://pypi.org/pypi/chgnet/json (version, license, dependencies; accessed 2026-12-09)"
 comparison_group: {potential_family: mlip, reference_dft: "MP PBE/PBE+U"}
+scope:
+  systems: [crystal]
+  elements: all  # periodic-table-wide (Materials Project coverage)
+  max_atoms: 1000
 ---
 id: mace-mp-0-medium
 name: MACE-MP-0 (medium)
@@ -167,6 +171,10 @@ metadata_sources:
   - "https://github.com/ACEsuit/mace"
   - "https://pypi.org/pypi/mace-torch/json (accessed 2026-12-09)"
 comparison_group: {potential_family: mlip, reference_dft: "MP PBE/PBE+U"}
+scope:
+  systems: [crystal, molecule]
+  elements: all  # periodic-table-wide (Materials Project coverage)
+  max_atoms: 1000
 ---
 id: sevennet-0
 name: SevenNet-0
@@ -232,6 +240,10 @@ metadata_sources:
   - "https://github.com/MDIL-SNU/SevenNet"
   - "https://pypi.org/pypi/sevenn/json (accessed 2026-12-09)"
 comparison_group: {potential_family: mlip, reference_dft: "MP PBE/PBE+U"}
+scope:
+  systems: [crystal, molecule]
+  elements: all  # periodic-table-wide (Materials Project coverage)
+  max_atoms: 1000
 ---
 id: mattersim-v1-1m
 name: MatterSim v1 (1M)
@@ -299,6 +311,10 @@ metadata_sources:
   - "https://github.com/microsoft/mattersim"
   - "https://pypi.org/pypi/mattersim/json (accessed 2026-12-09)"
 comparison_group: {potential_family: mlip, reference_dft: "MatterSim internal PBE dataset"}
+scope:
+  systems: [crystal, molecule]
+  elements: all  # periodic-table-wide (Materials Project coverage)
+  max_atoms: 1000
 ---
 id: tensornet-matpes-pbe
 name: TensorNet (MatPES-PBE)
@@ -366,3 +382,7 @@ metadata_sources:
   - "https://github.com/materialsvirtuallab/matgl"
   - "https://pypi.org/pypi/matgl/json (accessed 2026-12-09)"
 comparison_group: {potential_family: mlip, reference_dft: "MatPES PBE"}
+scope:
+  systems: [crystal, molecule]
+  elements: all  # periodic-table-wide (Materials Project coverage)
+  max_atoms: 1000

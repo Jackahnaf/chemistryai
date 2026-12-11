@@ -1,0 +1,273 @@
+# Scientific-concept ontology used by discovery and the agent.
+#
+# Maps the way researchers *describe* problems onto the registry's task ids. It never
+# names a model: models are found through the tasks they implement, so adding or removing
+# a model needs no change here. Roles say how a task relates to a concept:
+#   direct      - the task computes this quantity
+#   partial     - the task gives an ingredient or an approximation of it
+#   supporting  - a preparatory or complementary step (e.g. relax before predicting)
+# A concept with no executable task is reported as a gap: `gap` says what is missing and
+# `alternatives` the closest scientifically valid substitute.
+
+systems:
+  mof: [mof, mofs, metal-organic framework, metal organic framework, zif, irmof, hkust, uio-66, cof, covalent organic framework, framework material]
+  zeolite: [zeolite, zeolites, aluminosilicate]
+  porous: [porous, pore, pores, nanoporous, microporous, sorbent, adsorbent]
+  crystal: [crystal, crystalline, cif, poscar, unit cell, lattice, solid, bulk, oxide, oxides, alloy, alloys, perovskite, perovskites, spinel, intermetallic, semiconductor, ceramic, material, materials, inorganic, ternary, binary compound, quaternary, cathode, anode, electrolyte, metal]
+  surface: [surface, slab, facet, electrode surface]
+  molecule: [molecule, molecules, molecular, smiles, compound, compounds, small molecule, organic, ligand, solvent, drug, drugs, pharmaceutical, xyz, conformer]
+  drug: [drug, drugs, pharmaceutical, pharma, medicinal, drug-like, druglike, lead compound, candidate compound, therapeutic]
+  protein: [protein, proteins, enzyme, enzymes, peptide, peptides, antibody, biomolecule, dna, rna]
+  reaction: [reaction, reactions, reactant, reactants, synthesis, synthetic route, reagent]
+
+concepts:
+  - id: formation_energy
+    label: Formation energy
+    terms: [formation energy, formation enthalpy, enthalpy of formation, heat of formation, eform]
+    weak: [thermodynamic stability, thermodynamically stable, synthesizability]
+    tasks: {materials.formation_energy: direct, atomistic.relax: supporting}
+    systems: [crystal]
+    note: Formation-energy models predict ΔHf per atom against elemental references directly from a crystal structure; relaxing the structure first usually improves the prediction.
+
+  - id: hull_stability
+    label: Energy above the convex hull
+    terms: [energy above hull, energy above the hull, convex hull, ehull, decomposition energy, phase stability]
+    tasks: {materials.formation_energy: partial, atomistic.relax: supporting}
+    systems: [crystal]
+    gap: Energy above the hull needs formation energies of every competing phase plus a phase diagram; ChemistryAI holds no competing-phase database.
+    alternatives: Predict the formation energy of your structure (one ingredient of the hull distance) and compare with Materials Project hull data.
+
+  - id: structural_stability
+    label: Structural stability
+    terms: [structural stability, mechanically stable, mechanical stability, framework collapse, structural integrity, structurally stable]
+    weak: [stability, stable, robust, robustness, degrade, degradation, collapse, survive, withstand, hold up]
+    tasks: {atomistic.relax: partial, atomistic.md: partial, atomistic.single_point: supporting}
+    note: Relaxing on a universal potential shows whether the structure stays near its starting geometry (a large volume change or broken bonds hint at instability); short MD at temperature probes robustness. Neither is a full stability assessment.
+
+  - id: thermal_stability
+    label: Thermal stability
+    terms: [thermal stability, thermally stable, high temperature, decomposition temperature, heat resistance, survive heating, withstand heating, survive at, stable at high temperature, heating to, heated to, on heating]
+    tasks: {atomistic.md: partial, atomistic.relax: supporting}
+    note: Short MD at the target temperature can reveal gross instability; it cannot give a decomposition temperature.
+
+  - id: chemical_stability
+    label: Chemical / water stability
+    terms: [water stability, hydrolytic stability, moisture stability, chemical stability, acid stability, stability in water, stable in water, in water, humidity, aqueous conditions, hydrolysis]
+    tasks: {}
+    gap: Hydrolysis and chemical degradation need reactive simulations with water or acid (pathways, barriers); no registered model does this.
+    alternatives: Relaxation and MD of the dry framework only tell you about the framework itself; water stability needs experiment or dedicated ab initio work.
+
+  - id: total_energy
+    label: Total energy, forces and stress
+    terms: [total energy, potential energy, single point, single-point, energy and forces, forces on atoms, atomic forces, stress tensor, compute the energy, calculate the energy, predict the energy, potential energy surface, interatomic potential, mlip, machine learning potential, universal potential]
+    weak: [energy, energies, forces, stress]
+    tasks: {atomistic.single_point: direct}
+    note: Total energies are on each model's own reference scale; compare energies only within one model.
+
+  - id: relaxation
+    label: Structure relaxation
+    terms: [relax, relaxed, relaxation, geometry optimization, geometry optimisation, optimize the geometry, optimise the geometry, optimize the structure, optimise the structure, structure optimization, minimize the energy, minimise the energy, energy minimization, equilibrium geometry, relaxed structure, equilibrium structure]
+    weak: [optimize, optimise, minimize, minimise]
+    tasks: {atomistic.relax: direct}
+
+  - id: lattice
+    label: Lattice parameters and volume
+    terms: [lattice parameter, lattice parameters, lattice constant, lattice constants, cell volume, unit cell volume, equilibrium volume, cell parameters]
+    tasks: {atomistic.relax: direct, structure.inspect: partial}
+
+  - id: md
+    label: Molecular dynamics
+    terms: [molecular dynamics, md simulation, run md, nvt, langevin, trajectory, simulate dynamics, simulate the dynamics, finite temperature simulation]
+    weak: [simulate, simulation, dynamics, motion]
+    tasks: {atomistic.md: direct}
+    note: MD here is short CPU-scale NVT (hundreds of steps), for checking behaviour rather than converged properties.
+
+  - id: diffusion
+    label: Diffusion and ionic conductivity
+    terms: [diffusion coefficient, diffusivity, ionic conductivity, ion transport, lithium diffusion, mean squared displacement]
+    weak: [diffusion]
+    tasks: {atomistic.md: partial}
+    gap: Converged diffusion coefficients need long MD with many atoms; MD here is capped at a few hundred CPU steps.
+    alternatives: A short MD run shows qualitative mobility only.
+
+  - id: phonons
+    label: Phonons and vibrations
+    terms: [phonon, phonons, phonon dispersion, vibrational frequencies, vibrational spectrum, ir spectrum, raman, thermal conductivity, dynamical stability, imaginary modes]
+    tasks: {atomistic.single_point: supporting}
+    gap: No phonon or vibrational-frequency workflow (finite displacements and force constants) is integrated.
+    alternatives: The interatomic potentials provide the forces such a workflow needs; relax the structure and run single points.
+
+  - id: magnetism
+    label: Magnetic moments
+    terms: [magnetic moment, magnetic moments, magmom, magnetism, magnetic, spin polarization]
+    tasks: {materials.magmom: direct}
+    systems: [crystal]
+
+  - id: band_gap
+    label: Band gap
+    terms: [band gap, bandgap, electronic gap, metallic or insulating, semiconducting]
+    tasks: {materials.property_prediction: direct, atomistic.single_point: partial}
+    note: For crystals the gap is an ML estimate of the PBE gap (PBE underestimates experiment). For molecules the HOMO-LUMO gap from a quantum-chemistry single point is the analogue.
+
+  - id: band_structure
+    label: Band structure and density of states
+    terms: [band structure, density of states, pdos, projected density of states, fermi surface, effective mass]
+    tasks: {}
+    gap: Band structures and densities of states need a periodic DFT code; none is integrated.
+    alternatives: ML band-gap and Fermi-energy estimates for crystals; HOMO-LUMO gaps for molecules from PySCF or xTB.
+
+  - id: electronic_structure
+    label: Electronic structure (general)
+    terms: [electronic structure, electronic properties, electronic property, electron density, charge density, orbitals, homo, lumo, homo-lumo, molecular orbitals, dft calculation, quantum chemistry, ab initio, hartree-fock]
+    tasks: {atomistic.single_point: partial, materials.property_prediction: partial}
+    ambiguous: electronic
+    note: '"Electronic properties" covers several different calculations, so ChemistryAI asks which one you need.'
+
+  - id: charges
+    label: Partial charges and dipole
+    terms: [partial charges, atomic charges, charge distribution, mulliken, dipole moment, electrostatic potential]
+    tasks: {atomistic.single_point: partial}
+    note: Semi-empirical (GFN-xTB) and DFT (PySCF) single points report atomic partial charges and the dipole moment for molecules.
+
+  - id: mechanical
+    label: Elastic moduli
+    terms: [bulk modulus, shear modulus, elastic constants, elastic modulus, youngs modulus, stiffness, poisson ratio, hardness]
+    tasks: {materials.property_prediction: direct}
+    systems: [crystal]
+
+  - id: fermi_level
+    label: Fermi energy
+    terms: [fermi energy, fermi level]
+    tasks: {materials.property_prediction: partial}
+
+  - id: pore_geometry
+    label: Pore geometry descriptors
+    terms: [pore size, pore sizes, pore diameter, pore limiting diameter, pld, largest cavity diameter, lcd, surface area, accessible surface area, bet surface area, void fraction, porosity, pore volume, geometric descriptors, structural descriptors, pore descriptors, textural properties, channel dimensionality]
+    tasks: {materials.structure_descriptors: direct}
+    systems: [porous, mof, zeolite]
+
+  - id: gas_adsorption
+    label: Gas adsorption and uptake
+    terms: [adsorption capacity, gas uptake, uptake, adsorption isotherm, isotherm, co2 capture, carbon capture, co2 adsorption, methane storage, hydrogen storage, gas storage, working capacity, gas separation, henry coefficient, heat of adsorption, isosteric heat, adsorb, adsorbs, adsorption of]
+    weak: [adsorption, capture, storage, sorption]
+    tasks: {materials.adsorption: direct, materials.structure_descriptors: supporting}
+    systems: [porous, mof, zeolite]
+    note: Uptake comes from grand-canonical Monte Carlo with a generic force field; pore descriptors help interpret it.
+
+  - id: adsorption_energy
+    label: Adsorption / binding energy
+    terms: [adsorption energy, binding energy, binding energies, adsorption energies, interaction energy, binding strength]
+    tasks: {materials.adsorption: partial, atomistic.single_point: partial, materials.catalysis: direct}
+    ambiguous: adsorption_energy
+    note: In a porous solid the GCMC enthalpy of adsorption is the usual measure. On a surface, the adsorption energy is E(slab+adsorbate) - E(slab) - E(adsorbate), three single points with the same potential.
+
+  - id: catalysis
+    label: Surface catalysis
+    terms: [catalyst, catalysis, catalytic activity, electrocatalyst, electrocatalysis, hydrogen evolution, oxygen evolution, co2 reduction, active site]
+    tasks: {materials.catalysis: direct, atomistic.relax: supporting, atomistic.single_point: partial}
+    gap: No catalysis-specific model (OC20-trained) runs here.
+    alternatives: Universal interatomic potentials can relax slab and adsorbate structures you provide; adsorption energies then follow as energy differences (lower fidelity than catalysis-specific models).
+
+  - id: defects
+    label: Defects and vacancies
+    terms: [defect, defects, defective, vacancy, vacancies, missing linker, missing-linker, linker vacancy, removing linkers, remove linkers, removing organic linkers, remove a linker, removing a linker, point defect, dopant, doping]
+    tasks: {structure.missing_linker: partial, atomistic.relax: supporting, atomistic.single_point: supporting}
+    note: Missing-linker defects in MOFs can be generated automatically; other defect types need you to supply the defective structure.
+
+  - id: structure_check
+    label: Structure inspection
+    terms: [validate the structure, check the structure, inspect the structure, what is in this file, how many atoms, structure summary, is this structure valid]
+    tasks: {structure.inspect: direct}
+
+  - id: supercell
+    label: Supercell
+    terms: [supercell, super cell, repeat the cell, expand the cell]
+    tasks: {structure.supercell: direct}
+
+  - id: toxicity
+    label: Toxicity
+    terms: [toxicity, toxic, mutagenic, mutagenicity, ames, herg, cardiotoxicity, hepatotoxicity, dili, carcinogen, carcinogenic, ld50, tox21, clintox, safety profile, poisonous]
+    tasks: {molecule.toxicity: direct, molecule.admet: partial}
+    systems: [molecule, drug]
+
+  - id: admet
+    label: ADMET and pharmacokinetics
+    terms: [admet, adme, pharmacokinetic, pharmacokinetics, absorption, metabolism, excretion, bioavailability, clearance, half-life, cyp, cytochrome, blood-brain barrier, blood brain barrier, bbb, permeability, caco-2, plasma protein binding, volume of distribution]
+    tasks: {molecule.admet: direct}
+    systems: [molecule, drug]
+
+  - id: druglikeness
+    label: Drug-likeness
+    terms: [drug-like, drug like, druglike, druglikeness, drug-likeness, qed, lipinski, rule of five, lead-like, developability]
+    tasks: {molecule.druglikeness: direct, molecule.descriptors: partial, molecule.admet: partial}
+    systems: [molecule, drug]
+
+  - id: solubility
+    label: Aqueous solubility
+    terms: [solubility, soluble, insoluble, aqueous solubility, logs, dissolve, dissolves, water solubility]
+    tasks: {molecule.solubility: direct}
+    systems: [molecule, drug]
+
+  - id: descriptors
+    label: Physicochemical descriptors
+    terms: [logp, lipophilicity, molecular weight, tpsa, polar surface area, hydrogen bond donors, hydrogen bond acceptors, rotatable bonds, molecular descriptors, physicochemical properties, cheminformatics descriptors]
+    weak: [descriptors]
+    tasks: {molecule.descriptors: direct}
+    systems: [molecule]
+
+  - id: screening
+    label: Virtual screening of many molecules
+    terms: [screen, screening, virtual screening, thousands of molecules, compound library, high-throughput, high throughput, filter a library, rank molecules, many molecules]
+    tasks: {molecule.druglikeness: partial, molecule.descriptors: partial, molecule.admet: partial}
+    note: Each molecule-property model runs in well under a second per molecule, so it can be applied over a list of SMILES.
+
+  - id: similarity
+    label: Molecular similarity and fingerprints
+    terms: [similarity, similar molecules, tanimoto, fingerprint, fingerprints, ecfp, morgan, molecular representation, embedding, nearest neighbours]
+    tasks: {molecule.similarity: direct, molecule.embedding: direct}
+    systems: [molecule]
+
+  - id: conformers
+    label: Conformers and 3D structure
+    terms: [conformer, conformers, conformational search, 3d structure, 3d coordinates, generate 3d, embed in 3d, force field optimization, mmff, uff]
+    tasks: {molecule.conformer_optimization: direct, atomistic.relax: partial}
+    systems: [molecule]
+
+  - id: atom_mapping
+    label: Reaction atom mapping
+    terms: [atom mapping, atom map, atom-map, map the atoms, reaction mapping, which atoms go where]
+    tasks: {reaction.atom_mapping: direct}
+    systems: [reaction]
+
+  - id: retrosynthesis
+    label: Retrosynthesis
+    terms: [retrosynthesis, retrosynthetic, synthesis route, synthetic route, how do i make, how to synthesize, how to synthesise, precursors, disconnection]
+    tasks: {reaction.retrosynthesis: direct}
+    gap: No retrosynthesis model runs here (AiZynthFinder is known but its policy files could not be downloaded).
+    alternatives: Atom mapping of a known reaction is available; route planning is not.
+
+  - id: forward_prediction
+    label: Reaction product prediction
+    terms: [predict the product, reaction product, what will this reaction make, forward prediction, product of the reaction, outcome of the reaction]
+    tasks: {reaction.forward_prediction: direct}
+    gap: No forward reaction-prediction model is integrated.
+    alternatives: Atom mapping of a reaction whose product you already know.
+
+  - id: yield
+    label: Reaction yield
+    terms: [reaction yield, predict the yield, yield of the reaction, optimize the yield, what yield, expected yield, yield should, yield should i expect]
+    tasks: {reaction.yield_prediction: direct}
+    gap: No yield-prediction model is integrated (yield models are dataset-specific and none was verifiable).
+
+  - id: conditions
+    label: Reaction conditions
+    terms: [reaction conditions, which solvent, which catalyst should, what temperature should, recommend conditions]
+    tasks: {reaction.condition_prediction: direct}
+    gap: No reaction-condition recommender is integrated.
+
+  - id: protein
+    label: Protein / biomolecular simulation
+    terms: [protein, proteins, protein dynamics, protein folding, protein structure, simulate a protein, enzyme, enzymes, peptide, antibody, binding pocket, docking, protein-ligand, binding affinity, biomolecular]
+    tasks: {atomistic.md: partial}
+    gap: Proteins are thousands of atoms in explicit solvent; the potentials here are capped at ~1,000 atoms on CPU, MD is a few hundred steps, and no biomolecular force field (AMBER/CHARMM) or docking code is integrated.
+    alternatives: Organic potentials (MACE-OFF, ANI-2x) can run short MD on a small peptide or a ligand in vacuum.

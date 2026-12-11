@@ -105,13 +105,26 @@ def atoms_to_dict(atoms) -> dict:
         d["cell"] = atoms.cell.array.round(5).tolist()
         d["cell_lengths_angles"] = [round(float(x), 4) for x in atoms.cell.cellpar()]
         d["volume_A3"] = round(float(atoms.get_volume()), 4)
-        try:
-            cbuf = io.StringIO()
-            write(cbuf, atoms, format="cif")
-            d["cif"] = cbuf.getvalue()
-        except Exception:  # noqa: BLE001
-            pass
+        d["cif"] = atoms_to_p1_cif(atoms)
     return d
+
+
+def atoms_to_p1_cif(atoms, title: str = "chemistryai") -> str:
+    """Minimal, explicit P1 CIF writer (fractional coordinates, no symmetry).
+
+    Written by hand because ASE's CIF writer changed its text/bytes behaviour across
+    versions, and downstream codes (Zeo++, RASPA2) only need a plain P1 cell.
+    """
+    a, b, c, al, be, ga = atoms.cell.cellpar()
+    lines = [f"data_{title}", "_symmetry_space_group_name_H-M    'P 1'", "_symmetry_Int_Tables_number      1",
+             f"_cell_length_a    {a:.6f}", f"_cell_length_b    {b:.6f}", f"_cell_length_c    {c:.6f}",
+             f"_cell_angle_alpha {al:.6f}", f"_cell_angle_beta  {be:.6f}", f"_cell_angle_gamma {ga:.6f}",
+             "loop_", "_symmetry_equiv_pos_as_xyz", "  'x, y, z'",
+             "loop_", "_atom_site_label", "_atom_site_type_symbol",
+             "_atom_site_fract_x", "_atom_site_fract_y", "_atom_site_fract_z"]
+    for i, (s, f) in enumerate(zip(atoms.get_chemical_symbols(), atoms.get_scaled_positions(wrap=True))):
+        lines.append(f"{s}{i + 1} {s} {f[0]:.6f} {f[1]:.6f} {f[2]:.6f}")
+    return "\n".join(lines) + "\n"
 
 
 def check_elements(atoms, allowed: list[str] | None):
