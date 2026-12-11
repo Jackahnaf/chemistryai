@@ -14,12 +14,28 @@ REG = Registry()
 MODELS = REG.all()
 
 
+# Tasks that no active model executes. Each is a real scientific gap, recorded
+# here and in the ontology so discovery can say so instead of inventing a model.
+KNOWN_TASK_GAPS = {
+    "reaction.forward_prediction",   # molecular-transformer removed (not functional here)
+    "reaction.retrosynthesis",       # AiZynthFinder parked: policy files unreachable
+    "reaction.yield_prediction",     # no verifiable yield model
+    "reaction.condition_prediction", # no recommender integrated
+    "materials.catalysis",           # no verified catalysis model
+}
+
+
 def test_registry_loads():
-    assert len(MODELS) >= 30
+    assert len(MODELS) >= 25
 
 
 @pytest.mark.parametrize("m", MODELS, ids=lambda m: m.id)
 def test_metadata_complete(m):
+    if m.is_tool:
+        # Deterministic structure tools have no paper; they must still state their method and limits.
+        assert m.description and m.limitations and m.inputs and m.outputs
+        assert m.license.get("spdx") and m.license.get("source")
+        return
     assert m.paper.get("url"), f"{m.id}: no paper URL"
     assert m.paper.get("year"), f"{m.id}: no publication year"
     assert m.paper.get("authors") or m.paper.get("institutions"), f"{m.id}: no authors/institutions"
@@ -66,10 +82,18 @@ def test_tasks_referenced_exist():
 
 def test_every_task_has_a_model():
     for tid in TASKS:
-        assert REG.for_task(tid), f"task {tid} has no model"
+        if tid in KNOWN_TASK_GAPS:
+            continue
+        assert REG.for_task(tid), f"task {tid} has no model and is not a documented gap"
+
+
+def test_documented_gaps_really_have_no_executable_model():
+    for tid in KNOWN_TASK_GAPS:
+        assert not REG.executable_for_task(tid), f"{tid} now has an executable model: remove it from KNOWN_TASK_GAPS"
 
 
 def test_stats_consistent():
     s = REG.stats()
-    assert s["working"] + s["partial"] + s["catalog-only"] == s["total"]
+    assert s["working"] == s["total"]  # the active registry only holds working models
+    assert s["pending"] >= 1           # blocked models are parked, not deleted
     assert s["working"] >= 15

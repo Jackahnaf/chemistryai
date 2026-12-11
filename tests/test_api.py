@@ -11,20 +11,20 @@ client = TestClient(app)
 
 def test_health():
     d = client.get("/api/health").json()
-    assert d["status"] == "ok" and d["registry"]["total"] >= 30
+    assert d["status"] == "ok" and d["registry"]["total"] >= 25
 
 
 def test_meta_exposes_filters():
     d = client.get("/api/meta").json()
     assert d["categories"] and d["input_types"] and d["tasks"]
-    assert set(d["statuses"]) == {"working", "partial", "catalog-only"}
+    assert set(d["statuses"]) == {"working"}
 
 
 def test_filtering():
     all_models = client.get("/api/models").json()["count"]
     runnable = client.get("/api/models?runnable=true").json()["count"]
     mats = client.get("/api/models?category=Computational+materials+science").json()["count"]
-    assert 0 < runnable < all_models and mats > 0
+    assert 0 < runnable <= all_models and mats > 0  # every active model is runnable
     smiles = client.get("/api/models?input_type=SMILES").json()["models"]
     assert all("smiles" in [i.lower() for i in m["inputs"]] for m in smiles)
 

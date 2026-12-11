@@ -255,7 +255,7 @@ concepts:
 
   - id: yield
     label: Reaction yield
-    terms: [reaction yield, predict the yield, yield of the reaction, optimize the yield]
+    terms: [reaction yield, predict the yield, yield of the reaction, optimize the yield, what yield, expected yield, yield should, yield should i expect]
     tasks: {reaction.yield_prediction: direct}
     gap: No yield-prediction model is integrated (yield models are dataset-specific and none was verifiable).
 
