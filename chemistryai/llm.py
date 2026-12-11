@@ -21,7 +21,7 @@ layer; nothing in the product requires this module to work.
 
 Configuration (environment):
     ANTHROPIC_API_KEY        required to enable the layer
-    CHEMISTRYAI_LLM_MODEL    model id (default claude-opus-5)
+    CHEMISTRYAI_LLM_MODEL    model id (default claude-opus-5-5)
     CHEMISTRYAI_LLM_EFFORT   low | medium | high (default medium)
 """
 from __future__ import annotations
@@ -32,7 +32,7 @@ import threading
 from functools import lru_cache
 from typing import Any
 
-DEFAULT_MODEL = os.environ.get("CHEMISTRYAI_LLM_MODEL", "claude-opus-5")
+DEFAULT_MODEL = os.environ.get("CHEMISTRYAI_LLM_MODEL", "claude-opus-5-5")
 DEFAULT_EFFORT = os.environ.get("CHEMISTRYAI_LLM_EFFORT", "medium")
 MAX_TOKENS = 8000
 
