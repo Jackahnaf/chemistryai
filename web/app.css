@@ -1,4 +1,4 @@
-/* ChemistryAI workspace.
+/* SciCore workspace.
    Design rules for this file: one accent colour, 1px borders, flat surfaces,
    monospace for every number, no gradients, no shadows except for overlays. */
 
@@ -492,3 +492,40 @@ ul.none { list-style: none; padding: 0; margin: 0; }
   .bubble { max-width: 88%; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
+
+
+/* ------------------------------------------------------------ discipline bar */
+.discipline-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.discipline-bar .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.discipline-bar .pill:hover { border-color: var(--line-strong); }
+.discipline-bar .pill[aria-current="true"] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.discipline-bar .pill .count {
+  font-size: 11px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}

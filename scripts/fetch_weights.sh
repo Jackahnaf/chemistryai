@@ -34,3 +34,25 @@ d269775b9be0995c046abed3dd6556c281a3eff7b2e1d73cf81b99e2a1d4aa6c pre-trained/ban
 8d152338550b49ff6c3790cccdb892ee8bafe513bc49ab21955cdf7807e89513 pre-trained/poisson-ratio.pth.tar
 SUMS
 echo "CGCNN weights in weights/cgcnn/ ($(ls weights/cgcnn | wc -l) files)"
+
+# ProteinMPNN: the model code and the published checkpoints (MIT, dauparas/ProteinMPNN).
+# Fetched rather than vendored so nothing from the upstream repository is redistributed here,
+# and pinned by sha256 so a changed upstream file is refused rather than silently loaded.
+PM=https://raw.githubusercontent.com/dauparas/ProteinMPNN/main
+mkdir -p weights/proteinmpnn/vanilla weights/proteinmpnn/soluble
+[ -s weights/proteinmpnn/LICENSE ] || curl -sfL -o weights/proteinmpnn/LICENSE "$PM/LICENSE" || echo "could not fetch the ProteinMPNN licence"
+while read -r sum rel; do
+  out="weights/proteinmpnn/${rel#*/}"
+  case "$rel" in
+    vanilla_model_weights/*) out="weights/proteinmpnn/vanilla/$(basename "$rel")" ;;
+    soluble_model_weights/*) out="weights/proteinmpnn/soluble/$(basename "$rel")" ;;
+    *) out="weights/proteinmpnn/$(basename "$rel")" ;;
+  esac
+  [ -s "$out" ] || curl -sfL -o "$out" "$PM/$rel" || { echo "could not fetch $rel"; continue; }
+  echo "$sum  $out" | sha256sum -c --quiet - || { echo "checksum mismatch for $out; removing"; rm -f "$out"; }
+done <<'SUMS'
+74c8f9b7553422a7a0bbd705874844ee103c8926c2c96f154a87e0b824071e1b  protein_mpnn_utils.py
+c9cb4a671d79604111231f8dbfc7c590e06f1197453b7a6854ac6661a642f5bd  vanilla_model_weights/v_48_020.pt
+7af52d090172c230c7f0e9d21e02203f6b3a38b16db58d3c7a3960e0a9a6e31a  soluble_model_weights/v_48_020.pt
+SUMS
+echo "ProteinMPNN code and weights in weights/proteinmpnn/ ($(find weights/proteinmpnn -name '*.pt' | wc -l) checkpoints)"

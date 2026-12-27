@@ -5,7 +5,7 @@ async function req(path, opts = {}) {
   try {
     res = await fetch(path, opts);
   } catch (e) {
-    throw new Error(`Could not reach the ChemistryAI server (${e.message}). Is it still running?`);
+    throw new Error(`Could not reach the SciCore server (${e.message}). Is it still running?`);
   }
   const text = await res.text();
   let body = null;

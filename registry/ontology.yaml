@@ -19,6 +19,12 @@ systems:
   drug: [drug, drugs, pharmaceutical, pharma, medicinal, drug-like, druglike, lead compound, candidate compound, therapeutic]
   protein: [protein, proteins, enzyme, enzymes, peptide, peptides, antibody, biomolecule, dna, rna]
   reaction: [reaction, reactions, reactant, reactants, synthesis, synthetic route, reagent]
+  continuum: [mesh, domain, boundary condition, boundary conditions, geometry, beam, plate, cantilever, slab of material, continuum, finite element, control volume]
+  astrophysical: [planet, planets, star, stars, galaxy, universe, cosmos, orbit, orbital, exoplanet, solar system, redshift]
+  sequence: [sequence, sequences, fasta, nucleotide, amino acid, amino-acid, residue, residues, gene, genome, transcript, codon]
+  network: [pathway, pathways, network, networks, sbml, metabolic, regulatory, signalling, signaling]
+  image: [image, images, micrograph, microscopy, picture, tiff, png, pixels, channel]
+  omics: [single cell, single-cell, scrna-seq, transcriptome, expression matrix, count matrix, cells by genes]
 
 concepts:
   - id: formation_energy
@@ -265,9 +271,173 @@ concepts:
     tasks: {reaction.condition_prediction: direct}
     gap: No reaction-condition recommender is integrated.
 
-  - id: protein
-    label: Protein / biomolecular simulation
-    terms: [protein, proteins, protein dynamics, protein folding, protein structure, simulate a protein, enzyme, enzymes, peptide, antibody, binding pocket, docking, protein-ligand, binding affinity, biomolecular]
+  - id: protein_md
+    label: Protein molecular dynamics
+    terms: [protein dynamics, simulate a protein, molecular dynamics of a protein, md of a protein, protein in water, explicit solvent, biomolecular simulation, protein simulation]
     tasks: {atomistic.md: partial}
-    gap: Proteins are thousands of atoms in explicit solvent; the potentials here are capped at ~1,000 atoms on CPU, MD is a few hundred steps, and no biomolecular force field (AMBER/CHARMM) or docking code is integrated.
-    alternatives: Organic potentials (MACE-OFF, ANI-2x) can run short MD on a small peptide or a ligand in vacuum.
+    gap: Proteins are thousands of atoms in explicit solvent; the potentials here are capped at ~1,000 atoms on CPU, MD is a few hundred steps, and no biomolecular force field (AMBER/CHARMM) is integrated.
+    alternatives: Organic potentials (MACE-OFF, ANI-2x) can run short MD on a small peptide or a ligand in vacuum. For a protein's geometry rather than its dynamics, bio.structure_analysis measures an existing structure.
+
+# ---------------------------------------------------------------------------- physics
+  - id: pde_solution
+    label: Solving a partial differential equation
+    terms: [solve a pde, partial differential equation, boundary value problem, poisson equation, laplace equation, helmholtz, elliptic problem, solve numerically, numerical solution of]
+    weak: [pde, solver, boundary conditions]
+    tasks: {physics.pde_solve: direct, physics.fem_static: partial, physics.transport: partial}
+    systems: [continuum]
+    note: SciCore solves named reference problems whose exact solution is known, with a finite-element solver and with a physics-informed neural network, so the two can be compared on the same problem. An arbitrary PDE cannot yet be supplied.
+
+  - id: fea
+    label: Finite-element stress and heat analysis
+    terms: [finite element, fea, finite element analysis, stress analysis, displacement, deflection, von mises, strain energy, structural analysis, elasticity, youngs modulus, steady heat conduction, temperature distribution, thermal analysis]
+    weak: [stress, structural, mesh, heat transfer]
+    tasks: {physics.fem_static: direct, physics.pde_solve: partial}
+    systems: [continuum]
+    note: 'Linear static analysis on a built-in domain or a Gmsh mesh you upload: steady heat conduction or plane-stress/plane-strain elasticity. No contact, plasticity or large deformation.'
+
+  - id: cfd
+    label: Fluid flow and transport
+    terms: [cfd, computational fluid dynamics, fluid flow, navier-stokes, turbulence, advection, convection-diffusion, transport equation, burgers equation, peclet, flow simulation, mass transport]
+    weak: [flow, fluid, transport, diffusion coefficient in a fluid]
+    tasks: {physics.transport: partial}
+    systems: [continuum]
+    gap: No Navier-Stokes solver is integrated. OpenFOAM is the standard tool and cannot be installed into an isolated Python environment here.
+    alternatives: One-dimensional finite-volume transport (diffusion, convection-diffusion, viscous Burgers) with the cell Peclet and Courant numbers reported, which covers scalar transport but not momentum or pressure.
+
+  - id: quantum_dynamics
+    label: Quantum dynamics and open quantum systems
+    terms: [quantum dynamics, time evolution of a quantum, schrodinger equation, master equation, lindblad, open quantum system, decoherence, rabi oscillation, cavity qed, jaynes-cummings, qubit, qubits, driven qubit, damped qubit, qubit dynamics, dynamics of a qubit, two-level system, spin chain, transverse field ising, quantum magnetism]
+    weak: [quantum, decay rate, entanglement]
+    tasks: {physics.quantum_dynamics: direct}
+    note: Exact time evolution of small model Hamiltonians, closed or with Lindblad collapse operators, plus the low-lying spectrum. Model units, and the Hilbert space is capped at 1024 states.
+
+  - id: electromagnetism
+    label: Electromagnetism and waveguide modes
+    terms: [electromagnetism, electromagnetic, maxwell, waveguide, cutoff frequency, cutoff mode, te mode, tm mode, microwave, resonator, eigenmode, guided mode]
+    weak: [antenna, rf, plasma]
+    tasks: {physics.em_modes: direct}
+    note: Cutoff wavenumbers and frequencies of a hollow metallic waveguide from the 2-D Helmholtz eigenvalue problem, checked against the analytic answer for rectangular and circular cross-sections.
+
+  - id: plasma
+    label: Plasma physics
+    terms: [plasma, magnetohydrodynamics, mhd, tokamak, fusion plasma, particle-in-cell, debye, plasma simulation]
+    tasks: {}
+    gap: No plasma code is integrated. Plasma simulation needs either magnetohydrodynamics or a particle-in-cell solver, and neither is available here.
+    alternatives: The waveguide eigenmode solver covers vacuum electromagnetism in a bounded domain; it models no charged particles.
+
+  - id: nbody
+    label: Gravitational N-body dynamics
+    terms: [n-body, nbody, orbit, orbital, orbital stability, planetary system, celestial mechanics, exoplanet, integrate the orbits, orbital elements, semi-major axis, symplectic integrator]
+    weak: [planet, planets, gravity, solar system]
+    tasks: {physics.nbody: direct}
+    systems: [astrophysical]
+    note: Newtonian point masses with a choice of integrator, reported together with the relative energy error. No relativity, tides or collisions.
+
+  - id: cosmology
+    label: Cosmological distances and times
+    terms: [cosmology, cosmological, redshift, luminosity distance, comoving distance, angular diameter distance, distance modulus, lookback time, age of the universe, hubble constant, lambda cdm, h0]
+    tasks: {physics.cosmology: direct}
+    systems: [astrophysical]
+    note: Exact integrals of a stated FLRW cosmology (Planck 2018, Planck 2015, WMAP9, or your own flat LambdaCDM), not a fit to data.
+
+  - id: pinn
+    label: Physics-informed neural networks
+    terms: [pinn, physics-informed neural network, physics informed, neural network pde, deep learning pde, neural pde solver, deepxde]
+    tasks: {physics.pde_solve: direct}
+    note: A PINN trained from scratch on the problem you select, on the same reference problems the finite-element solver takes, so the accuracy and cost of the two can be compared directly.
+
+  - id: neural_operator
+    label: Neural operators and surrogate models
+    terms: [neural operator, operator learning, deeponet, fourier neural operator, fno, surrogate model, learn a solution operator, scientific machine learning, sciml]
+    weak: [surrogate, emulator]
+    tasks: {physics.operator_learning: direct}
+    note: A DeepONet trained here on the antiderivative operator with locally generated data. The Fourier Neural Operator is on record but its benchmark datasets cannot be reached from this deployment.
+
+# ---------------------------------------------------------------------------- biology
+  - id: sequence_analysis
+    label: Sequence analysis
+    terms: [sequence analysis, fasta, dna sequence, rna sequence, nucleotide sequence, gc content, open reading frame, orf, translate the sequence, codon, melting temperature, primer, isoelectric point, molecular weight of a protein, hydropathy, gravy, genomics]
+    weak: [sequence, genome, gene, transcript]
+    tasks: {bio.sequence_analysis: direct, bio.sequence_alignment: supporting}
+    systems: [sequence]
+    note: 'Deterministic analysis of one sequence: composition, GC content, melting temperature, ORFs with their peptides, and the standard sequence-derived protein properties. ORFs are candidate coding regions, not gene predictions.'
+
+  - id: alignment
+    label: Sequence alignment and homology
+    terms: [align two sequences, pairwise alignment, sequence alignment, needleman-wunsch, smith-waterman, percent identity, sequence identity, blosum, homology, how similar are these sequences, conserved]
+    weak: [align, alignment, identity]
+    tasks: {bio.sequence_alignment: direct}
+    systems: [sequence]
+    note: Optimal pairwise alignment with an explicit substitution matrix and gap penalties. No database search and no E-values; for that you need BLAST or HMMER, which are not integrated.
+
+  - id: structure_prediction
+    label: Protein structure prediction
+    terms: [predict the structure of this protein, protein structure prediction, fold this sequence, alphafold, esmfold, plddt, predict a protein structure, structure from sequence, protein folding prediction]
+    tasks: {bio.structure_prediction: direct, bio.structure_analysis: supporting}
+    systems: [protein]
+    gap: No structure predictor runs here. AlphaFold needs terabytes of genetic databases and ships non-commercial parameters; AlphaFold 3's parameters are granted case by case; ESMFold's checkpoints are on a host this deployment cannot reach, and it needs a GPU.
+    alternatives: If you already have a structure (from the PDB or from the AlphaFold database), bio.structure_analysis measures its geometry and bio.protein_design redesigns its sequence.
+
+  - id: protein_structure_analysis
+    label: Protein structure analysis
+    terms: [analyse this pdb, analyze this pdb, protein structure analysis, radius of gyration, contact map, contact order, ramachandran, phi psi, secondary structure content, how many chains, residues in this structure, b-factor]
+    tasks: {bio.structure_analysis: direct}
+    systems: [protein]
+    note: Geometry measured from the coordinates you supply. Secondary structure comes from backbone dihedral angles, not from hydrogen bonds as DSSP does.
+
+  - id: protein_design
+    label: Protein sequence design
+    terms: [protein design, design a protein, design a sequence, inverse folding, fixed backbone design, proteinmpnn, redesign this protein, sequence for this backbone, de novo protein]
+    weak: [design, redesign]
+    tasks: {bio.protein_design: direct, bio.structure_analysis: supporting}
+    systems: [protein]
+    note: ProteinMPNN samples sequences for a backbone you supply, with a per-residue likelihood score. Two published checkpoints are registered so their designs can be compared on the same backbone. The score is the model's confidence, not a measured stability.
+
+  - id: protein_embedding
+    label: Protein language-model representations
+    terms: [protein language model, protein embedding, esm, esm-2, protein representation, embed a protein sequence, variant effect prediction, mutation effect from sequence]
+    tasks: {bio.protein_embedding: direct}
+    systems: [protein, sequence]
+    gap: 'No protein language model runs here: the ESM checkpoints are served from hosts this deployment''s egress policy blocks.'
+    alternatives: None for representations. For physicochemical description of a sequence, bio.sequence_analysis computes the classical scales.
+
+  - id: docking
+    label: Molecular docking and binding poses
+    terms: [docking, dock this ligand, binding pose, binding site, binding affinity of a ligand, autodock, vina, structure-based virtual screening, protein-ligand complex, scoring function]
+    weak: [bind, binding, ligand, receptor, pocket]
+    tasks: {bio.docking: direct}
+    systems: [protein, drug]
+    gap: Docking is catalogue-only here. The Vina engine and ligand preparation work in this environment, but automatic receptor preparation from a PDB file did not produce a usable receptor, and a docking run against an unusable receptor silently returns zero affinities.
+    alternatives: For ligand-only properties, the molecular-property models (ADMET, descriptors, drug-likeness) run. For protein-ligand interaction energies there is no substitute here.
+
+  - id: drug_target
+    label: Drug-target interaction prediction
+    terms: [drug target interaction, dti, predict binding affinity from sequence, compound protein interaction, target prediction, kd prediction, ic50 prediction]
+    tasks: {bio.drug_target_interaction: direct}
+    systems: [drug, protein]
+    gap: No drug-target interaction model runs here; DeepPurpose's pretrained models are hosted on services this deployment cannot reach.
+    alternatives: ADMET-AI predicts compound properties without a target; it says nothing about a specific protein.
+
+  - id: systems_biology
+    label: Biochemical network simulation
+    terms: [systems biology, sbml, kinetic model, reaction network, enzyme kinetics, michaelis-menten, gene regulatory network, repressilator, metabolic model, simulate a pathway, steady state of a network, ode model of]
+    weak: [pathway, network, kinetics]
+    tasks: {bio.systems_simulation: direct}
+    systems: [network]
+    note: Deterministic ODE integration of an SBML model you upload, or of three built-in textbook models, with a steady-state solve. No stochastic simulation.
+
+  - id: cell_imaging
+    label: Cell and nucleus segmentation
+    terms: [cell segmentation, segment cells, nucleus segmentation, segment nuclei, count cells, cell counting, microscopy image, image analysis, cellpose, object detection in an image, morphometry]
+    weak: [segmentation, image, imaging, cells in an image]
+    tasks: {bio.cell_segmentation: direct}
+    systems: [image]
+    note: Classical thresholding plus a distance-transform watershed, with per-object measurements. It is not a learned segmentation model; Cellpose is on record but its weights cannot be reached from this deployment.
+
+  - id: single_cell
+    label: Single-cell expression analysis
+    terms: [single cell, single-cell, scrna-seq, scrnaseq, transcriptomics, expression matrix, cluster cells, leiden, umap, marker genes, cell types from expression, count matrix, scanpy, scvi]
+    weak: [clustering, expression, rna-seq]
+    tasks: {bio.single_cell: direct}
+    systems: [omics]
+    note: 'The standard Scanpy pipeline: filter, normalise, PCA, neighbourhood graph, Leiden clustering and Wilcoxon markers. The cluster count is set by the resolution you choose, not by the data.'

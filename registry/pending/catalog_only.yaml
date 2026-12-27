@@ -1,0 +1,487 @@
+# Physics and biology models that are NOT in the active registry and are NOT executable here.
+#
+# They are real, published and relevant, so a search should be able to tell you they exist, and
+# each record says exactly why SciCore cannot run it: restricted or unreachable weights, a
+# dependency that is not pip-installable, hardware this deployment does not have, or a licence
+# that forbids the use. None of them can be selected for a calculation, by design: the registry
+# loader never loads this directory, so there is no path by which one could appear executable.
+---
+id: alphafold2
+name: AlphaFold 2
+version: 2.3.2
+category: Protein structure
+discipline: biology
+tasks: [bio.structure_prediction]
+description: >-
+  The structure predictor that solved the protein folding problem in practice: an Evoformer over a
+  multiple sequence alignment and templates, with an end-to-end structure module and per-residue
+  pLDDT confidence. Still the reference point for single-chain prediction accuracy.
+status: pending
+status_detail: >-
+  Not executable here. AlphaFold needs tens of gigabytes of genetic databases (BFD, UniRef90, MGnify)
+  plus jackhmmer/HHblits to build an MSA, and the parameters are distributed under CC BY-NC 4.0,
+  which forbids commercial use. Neither the databases nor a GPU are available in this deployment,
+  and the non-commercial parameter licence would have to be accepted per deployment rather than
+  assumed. A hosted alternative (the EBI AlphaFold DB) covers known sequences but is a lookup, not
+  a prediction.
+paper:
+  title: "Highly accurate protein structure prediction with AlphaFold"
+  authors: John Jumper, Richard Evans, Alexander Pritzel, Tim Green, Michael Figurnov, Olaf Ronneberger, et al.
+  institutions: Google DeepMind
+  venue: "Nature 596, 583-589"
+  year: 2021
+  doi: 10.1038/s41586-021-03819-2
+  url: https://www.nature.com/articles/s41586-021-03819-2
+code: {repo: https://github.com/google-deepmind/alphafold, package: null}
+license:
+  spdx: "Apache-2.0 (code); CC-BY-NC-4.0 (parameters)"
+  source: "LICENSE and README at https://github.com/google-deepmind/alphafold"
+inputs: [FASTA]
+outputs: ["predicted structure (PDB/mmCIF)", "per-residue pLDDT", "PAE matrix"]
+domain: [protein structure prediction]
+hardware: {minimum: "GPU with 16+ GB VRAM, ~2.5 TB disk for the genetic databases", recommended: "A100 GPU", verified_here: "not run"}
+dependencies: {python: ">=3.8", key: [jax, haiku, hmmer, hhsuite], isolated_env: null}
+weights: {pretrained: true, bundled_with_package: false, note: "Parameters are CC BY-NC 4.0: redistribution and commercial use are restricted."}
+limitations:
+  - "Requires an MSA from large genetic databases; accuracy degrades sharply without one."
+  - "Confidence (pLDDT) is the model's own estimate, not a measurement of accuracy."
+  - "The parameter licence forbids commercial use, which makes it unsuitable for a general-purpose hosted service without a per-user agreement."
+keywords: [alphafold, structure prediction, folding, plddt, msa, evoformer]
+metadata_sources: ["https://www.nature.com/articles/s41586-021-03819-2", "https://github.com/google-deepmind/alphafold"]
+---
+id: alphafold3
+name: AlphaFold 3
+version: "3.0"
+category: Protein structure
+discipline: biology
+tasks: [bio.structure_prediction, bio.docking]
+description: >-
+  A diffusion-based successor that predicts structures of complexes spanning proteins, nucleic
+  acids, ligands, ions and modified residues in one model, rather than proteins alone.
+status: pending
+status_detail: >-
+  Not executable here. The code is available for academic use only and the model parameters are
+  released under a separate request-and-approval process with terms that prohibit commercial use
+  and redistribution. SciCore does not hold those parameters and will not imply that it can run
+  the model. A GPU would also be required.
+paper:
+  title: "Accurate structure prediction of biomolecular interactions with AlphaFold 3"
+  authors: Josh Abramson, Jonas Adler, Jack Dunger, Richard Evans, Tim Green, Alexander Pritzel, et al.
+  institutions: Google DeepMind; Isomorphic Labs
+  venue: "Nature 630, 493-500"
+  year: 2024
+  doi: 10.1038/s41586-024-07487-w
+  url: https://www.nature.com/articles/s41586-024-07487-w
+code: {repo: https://github.com/google-deepmind/alphafold3, package: null}
+license:
+  spdx: "CC-BY-NC-SA-4.0 (code, non-commercial); model parameters under a separate restricted terms-of-use"
+  source: "LICENSE and WEIGHTS_TERMS_OF_USE at https://github.com/google-deepmind/alphafold3"
+inputs: ["FASTA", "ligand SMILES/CCD codes", "nucleic-acid sequences"]
+outputs: ["predicted complex structure", "pLDDT and PAE", "interface confidence (ipTM)"]
+domain: [biomolecular complex prediction, protein-ligand interactions]
+hardware: {minimum: "GPU with 80 GB VRAM for large complexes", recommended: "A100/H100", verified_here: "not run"}
+dependencies: {python: ">=3.11", key: [jax], isolated_env: null}
+weights: {pretrained: true, bundled_with_package: false, note: "Parameters require individual approval from the authors; redistribution is prohibited."}
+limitations:
+  - "Parameters are not publicly downloadable; access is granted per requester."
+  - "Non-commercial terms on both code and parameters."
+  - "Reported to hallucinate plausible but wrong ligand poses in some cases; confidence metrics are the only guard."
+keywords: [alphafold3, complex prediction, diffusion, ligand, nucleic acid, iptm]
+metadata_sources: ["https://www.nature.com/articles/s41586-024-07487-w", "https://github.com/google-deepmind/alphafold3"]
+---
+id: esmfold
+name: ESMFold
+version: "1.0 (esm2_t36_3B + folding trunk)"
+category: Protein structure
+discipline: biology
+tasks: [bio.structure_prediction]
+description: >-
+  Single-sequence structure prediction: a 3-billion-parameter protein language model replaces the
+  multiple sequence alignment, which makes prediction roughly an order of magnitude faster than
+  AlphaFold at some cost in accuracy, especially for shallow-MSA targets.
+status: pending
+status_detail: >-
+  Not executable here. The checkpoints are served from Hugging Face, which this deployment's egress
+  policy blocks (the same block that parks several chemistry models), and the 3B-parameter model
+  needs roughly 16 GB of GPU memory for sequences of a few hundred residues. On a network that
+  reaches Hugging Face and with a GPU, this is the most tractable of the folding models to
+  integrate: the adapter would be a thin wrapper over esm.pretrained.esmfold_v1.
+paper:
+  title: "Evolutionary-scale prediction of atomic-level protein structure with a language model"
+  authors: Zeming Lin, Halil Akin, Roshan Rao, Brian Hie, Zhongkai Zhu, Wenting Lu, et al.
+  institutions: Meta AI (FAIR)
+  venue: "Science 379(6637), 1123-1130"
+  year: 2023
+  doi: 10.1126/science.ade2574
+  url: https://www.science.org/doi/10.1126/science.ade2574
+code: {repo: https://github.com/facebookresearch/esm, package: fair-esm}
+license:
+  spdx: MIT
+  source: "LICENSE at https://github.com/facebookresearch/esm"
+inputs: [FASTA]
+outputs: ["predicted structure (PDB)", "per-residue pLDDT", "PAE"]
+domain: [protein structure prediction, single-sequence folding]
+hardware: {minimum: "GPU with ~16 GB VRAM", recommended: "A100", verified_here: "not run"}
+dependencies: {python: ">=3.9", key: [fair-esm, torch, openfold], isolated_env: null}
+weights: {pretrained: true, bundled_with_package: false, note: "MIT licensed but served from Hugging Face, which this deployment cannot reach."}
+limitations:
+  - "Less accurate than AlphaFold 2 on targets with deep MSAs."
+  - "Single chains only; no complexes."
+  - "Needs a GPU in practice; CPU inference of a 3B-parameter model is impractically slow."
+keywords: [esmfold, esm-2, protein language model, structure prediction, single sequence]
+metadata_sources: ["https://www.science.org/doi/10.1126/science.ade2574", "https://github.com/facebookresearch/esm"]
+---
+id: esm2
+name: "ESM-2 (protein language model)"
+version: "esm2_t33_650M_UR50D and larger"
+category: Protein design
+discipline: biology
+tasks: [bio.protein_embedding]
+description: >-
+  A family of transformer protein language models trained by masked-token prediction on UniRef,
+  from 8M to 15B parameters. Their representations underpin a large fraction of current protein
+  machine learning, and their per-position log-likelihoods are widely used to score variants.
+status: pending
+status_detail: >-
+  Not executable here. The checkpoints are served from Hugging Face and Meta's download endpoint,
+  both blocked by this deployment's egress policy. The 650M model would run on CPU at a few seconds
+  per sequence, so this is a network restriction rather than a hardware one.
+paper:
+  title: "Evolutionary-scale prediction of atomic-level protein structure with a language model"
+  authors: Zeming Lin, Halil Akin, Roshan Rao, Brian Hie, Zhongkai Zhu, Wenting Lu, et al.
+  institutions: Meta AI (FAIR)
+  venue: "Science 379(6637), 1123-1130"
+  year: 2023
+  doi: 10.1126/science.ade2574
+  url: https://www.science.org/doi/10.1126/science.ade2574
+code: {repo: https://github.com/facebookresearch/esm, package: fair-esm}
+license: {spdx: MIT, source: "LICENSE at https://github.com/facebookresearch/esm"}
+inputs: [FASTA]
+outputs: ["per-residue and mean-pooled embeddings", "per-position log-likelihoods", "contact-map predictions"]
+domain: [protein representation learning, variant effect scoring, protein design]
+hardware: {minimum: "CPU for the 650M model; GPU for the larger ones", recommended: GPU, verified_here: "not run"}
+dependencies: {python: ">=3.9", key: [fair-esm, torch], isolated_env: null}
+weights: {pretrained: true, bundled_with_package: false, note: "MIT licensed, served from hosts this deployment cannot reach."}
+limitations:
+  - "Embeddings from different models and layers are not comparable with each other."
+  - "Log-likelihood is not a measured fitness; zero-shot variant effect prediction is correlative."
+keywords: [esm-2, protein language model, embedding, representation, variant effect, masked language model]
+metadata_sources: ["https://www.science.org/doi/10.1126/science.ade2574", "https://github.com/facebookresearch/esm"]
+---
+id: cellpose
+name: Cellpose
+version: "3.x"
+category: Biological imaging
+discipline: biology
+tasks: [bio.cell_segmentation]
+description: >-
+  A generalist learned segmentation model for cells and nuclei, trained on a large and diverse
+  annotated corpus, which segments across imaging modalities and cell types without per-dataset
+  retraining. It is the model SciCore's classical pipeline is a poor substitute for.
+status: pending
+status_detail: >-
+  Not executable here. The package installs from PyPI, but the pretrained model files are served
+  from www.cellpose.org and Hugging Face, neither of which this deployment's egress policy allows,
+  so no segmentation could be verified. With the model files present it would run on CPU at a few
+  seconds per image, and SciCore's existing bio.cell_segmentation task contract would accept it
+  unchanged.
+paper:
+  title: "Cellpose: a generalist algorithm for cellular segmentation"
+  authors: Carsen Stringer, Tim Wang, Michalis Michaelos, Marius Pachitariu
+  institutions: "HHMI Janelia Research Campus"
+  venue: "Nature Methods 18, 100-106"
+  year: 2021
+  doi: 10.1038/s41592-020-01018-x
+  url: https://www.nature.com/articles/s41592-020-01018-x
+code: {repo: https://github.com/MouseLand/cellpose, package: cellpose}
+license: {spdx: BSD-3-Clause, source: "LICENSE at https://github.com/MouseLand/cellpose"}
+inputs: ["microscopy image", "expected object diameter", "channel selection"]
+outputs: ["instance masks", "flow fields", "per-object measurements"]
+domain: [cell segmentation, microscopy, instance segmentation]
+hardware: {minimum: "CPU (seconds per image)", recommended: GPU, verified_here: "not run"}
+dependencies: {python: ">=3.9", key: [cellpose, torch], isolated_env: null}
+weights: {pretrained: true, bundled_with_package: false, note: "Downloaded on first use from www.cellpose.org, which this deployment cannot reach."}
+limitations:
+  - "Performance depends on the diameter estimate; a wrong diameter degrades segmentation badly."
+  - "Trained mostly on 2-D data; 3-D segmentation is stitched from planes."
+keywords: [cellpose, segmentation, cells, nuclei, microscopy, instance segmentation, generalist]
+metadata_sources: ["https://www.nature.com/articles/s41592-020-01018-x", "https://github.com/MouseLand/cellpose"]
+---
+id: scvi
+name: "scVI (single-cell variational inference)"
+version: "scvi-tools 1.x"
+category: Transcriptomics and single-cell
+discipline: biology
+tasks: [bio.single_cell]
+description: >-
+  A deep generative model of single-cell counts: a variational autoencoder with a negative-binomial
+  likelihood that learns a batch-corrected latent representation and supports imputation,
+  differential expression and label transfer.
+status: pending
+status_detail: >-
+  Not executable here. Unlike the catalogue's other biology entries this needs no downloaded
+  weights -- it trains on the user's own matrix -- but scvi-tools pulls in PyTorch Lightning and
+  JAX, and training a usable model on a realistic dataset needs a GPU and minutes to hours. Adding
+  a half-trained VAE that returns a latent space of no scientific value would be worse than saying
+  it is not integrated, so it is listed here instead. The Scanpy record covers the classical
+  pipeline for the same task.
+paper:
+  title: "Deep generative modeling for single-cell transcriptomics"
+  authors: Romain Lopez, Jeffrey Regier, Michael B. Cole, Michael I. Jordan, Nir Yosef
+  institutions: University of California, Berkeley
+  venue: "Nature Methods 15, 1053-1058"
+  year: 2018
+  doi: 10.1038/s41592-018-0229-2
+  url: https://www.nature.com/articles/s41592-018-0229-2
+code: {repo: https://github.com/scverse/scvi-tools, package: scvi-tools}
+license: {spdx: BSD-3-Clause, source: "LICENSE at https://github.com/scverse/scvi-tools"}
+inputs: ["count matrix (AnnData)", "batch and covariate annotations"]
+outputs: ["latent representation", "normalised expression", "differential expression", "batch-corrected embedding"]
+domain: [single-cell transcriptomics, representation learning, batch correction]
+hardware: {minimum: "CPU (slow)", recommended: "GPU", verified_here: "not run"}
+dependencies: {python: ">=3.10", key: [scvi-tools, torch, lightning, jax], isolated_env: null}
+weights: {pretrained: false, bundled_with_package: false, note: "Trained per dataset; no pretrained weights are needed, which is why only compute stands in the way."}
+limitations:
+  - "Results depend on training length, latent dimension and the batch key; an undertrained model gives a latent space that looks plausible and means nothing."
+  - "Assumes the negative-binomial count model; it is not appropriate for already-normalised data."
+keywords: [scvi, single cell, variational autoencoder, batch correction, latent space, scverse]
+metadata_sources: ["https://www.nature.com/articles/s41592-018-0229-2", "https://github.com/scverse/scvi-tools"]
+---
+id: autodock-vina
+name: AutoDock Vina
+version: 1.2.7
+category: Molecular docking and interactions
+discipline: biology
+tasks: [bio.docking]
+description: >-
+  The most widely used open-source molecular docking program: a Monte Carlo search over ligand
+  conformations in a receptor binding site, scored by an empirical function, reporting a predicted
+  binding affinity per pose.
+status: pending
+status_detail: >-
+  Not executable here, and this one is a near miss rather than a hard block. The Vina engine and
+  Meeko's ligand preparation both install and work in this environment: a SMILES string is
+  protonated, embedded in 3-D and typed to PDBQT successfully, and the docking engine initialises.
+  What does not work is automatic receptor preparation: Meeko's receptor tool reported success but
+  wrote an empty PDBQT, and docking against an unusable receptor returns affinities of exactly
+  zero. Rather than ship a task that looks operational and silently scores nothing, SciCore lists
+  docking as catalogue-only until receptor preparation is verified end to end. Requiring users to
+  bring their own prepared PDBQT would work technically but is precisely the software-engineering
+  burden this platform exists to remove.
+paper:
+  title: "AutoDock Vina 1.2.0: New Docking Methods, Expanded Force Field, and Python Bindings"
+  authors: Jerome Eberhardt, Diogo Santos-Martins, Andreas F. Tillack, Stefano Forli
+  institutions: "Scripps Research"
+  venue: "Journal of Chemical Information and Modeling 61(8), 3891-3898"
+  year: 2021
+  doi: 10.1021/acs.jcim.1c00203
+  url: https://pubs.acs.org/doi/10.1021/acs.jcim.1c00203
+code: {repo: https://github.com/ccsb-scripps/AutoDock-Vina, package: vina, docs: https://autodock-vina.readthedocs.io}
+license: {spdx: Apache-2.0, source: "LICENSE at https://github.com/ccsb-scripps/AutoDock-Vina"}
+inputs: ["receptor (PDBQT)", "ligand (SMILES or PDBQT)", "search box centre and size"]
+outputs: ["predicted binding affinity per pose (kcal/mol)", "poses", "RMSD to the best pose"]
+domain: [molecular docking, structure-based virtual screening, protein-ligand interactions]
+hardware: {minimum: "CPU (seconds to minutes per ligand)", recommended: "many CPU cores", verified_here: "engine initialises and ligand preparation succeeds; receptor preparation does not"}
+dependencies: {python: ">=3.9", key: [vina, meeko, rdkit, gemmi, scipy], isolated_env: null}
+weights: {pretrained: false, bundled_with_package: true, note: "An empirical scoring function with fitted coefficients, shipped in the package; no downloaded weights."}
+limitations:
+  - "A docking score is an empirical scoring-function value, not a measured binding free energy, and correlates only weakly with affinity."
+  - "Scores are comparable only within one scoring function, one receptor and one search box."
+  - "Receptor flexibility, explicit water and protonation-state changes on binding are not modelled."
+  - "Results depend on the search box: a box that misses the site returns meaningless numbers rather than an error."
+keywords: [docking, vina, autodock, binding affinity, pose, virtual screening, receptor, ligand]
+metadata_sources:
+  - "https://pubs.acs.org/doi/10.1021/acs.jcim.1c00203"
+  - "https://autodock-vina.readthedocs.io"
+  - "SciCore's own integration attempt, December 2026 (ligand preparation verified, receptor preparation failed)"
+---
+id: deeppurpose
+name: DeepPurpose
+version: 0.1.5
+category: Molecular docking and interactions
+discipline: biology
+tasks: [bio.drug_target_interaction]
+description: >-
+  A deep-learning toolkit for drug-target interaction prediction: compound and protein encoders
+  combined into an affinity head, with pretrained models for the standard DAVIS, KIBA and BindingDB
+  benchmarks.
+status: pending
+status_detail: >-
+  Not executable here. The pretrained models are hosted on Dropbox and Harvard Dataverse, which
+  this deployment's egress policy blocks, so no affinity could be predicted or verified.
+paper:
+  title: "DeepPurpose: a deep learning library for drug-target interaction prediction"
+  authors: Kexin Huang, Tianfan Fu, Lucas M. Glass, Marinka Zitnik, Cao Xiao, Jimeng Sun
+  institutions: Harvard University; Georgia Institute of Technology; IQVIA
+  venue: "Bioinformatics 36(22-23), 5545-5547"
+  year: 2020
+  doi: 10.1093/bioinformatics/btaa1005
+  url: https://academic.oup.com/bioinformatics/article/36/22-23/5545/6020256
+code: {repo: https://github.com/kexinhuang12345/DeepPurpose, package: DeepPurpose}
+license: {spdx: BSD-3-Clause, source: "LICENSE at https://github.com/kexinhuang12345/DeepPurpose"}
+inputs: ["compound SMILES", "target protein sequence"]
+outputs: ["predicted affinity (pKd/pKi/IC50 in the training dataset's units)"]
+domain: [drug-target interaction, virtual screening, cheminformatics]
+hardware: {minimum: CPU, recommended: GPU, verified_here: "not run"}
+dependencies: {python: ">=3.7", key: [DeepPurpose, torch, rdkit], isolated_env: null}
+weights: {pretrained: true, bundled_with_package: false, note: "Hosted on Dropbox / Harvard Dataverse, unreachable from this deployment."}
+limitations:
+  - "Different pretrained models are fit to different affinity measures (Kd, Ki, IC50) over different target families; their numbers are not interchangeable."
+  - "Performance on the standard benchmarks is known to be inflated by compound and target leakage between splits."
+keywords: [drug target interaction, dti, binding affinity, davis, kiba, bindingdb, virtual screening]
+metadata_sources: ["https://academic.oup.com/bioinformatics/article/36/22-23/5545/6020256", "https://github.com/kexinhuang12345/DeepPurpose"]
+---
+id: openfoam
+name: OpenFOAM
+version: "v2412 / 12"
+category: Fluid and transport simulation
+discipline: physics
+tasks: [physics.transport]
+description: >-
+  The standard open-source computational fluid dynamics toolbox: finite-volume solvers for
+  incompressible and compressible Navier-Stokes with turbulence models, multiphase flow, combustion
+  and conjugate heat transfer, on unstructured 3-D meshes.
+status: pending
+status_detail: >-
+  Not executable here. OpenFOAM is a large C++ application distributed as system packages or source,
+  not a Python wheel: it cannot be installed into an isolated virtualenv the way every other
+  SciCore integration is, and a realistic case needs mesh generation, case-directory setup and
+  minutes to hours of multi-core solve time. SciCore's physics.transport task is served instead by
+  FiPy, which solves genuine transport equations in one dimension and says plainly that it is not a
+  Navier-Stokes solver.
+paper:
+  title: "A tensorial approach to computational continuum mechanics using object-oriented techniques"
+  authors: Hrvoje Weller, Gavin Tabor, Hrvoje Jasak, Christer Fureby
+  institutions: Imperial College London; Chalmers University of Technology
+  venue: "Computers in Physics 12(6), 620-631"
+  year: 1998
+  doi: 10.1063/1.168744
+  url: https://pubs.aip.org/aip/cip/article/12/6/620/136299
+code: {repo: https://develop.openfoam.com/Development/openfoam, package: null, web: https://www.openfoam.com/}
+license: {spdx: GPL-3.0-or-later, source: "COPYING at https://develop.openfoam.com/Development/openfoam"}
+inputs: ["case directory with mesh, boundary conditions and solver settings"]
+outputs: ["velocity, pressure and scalar fields over time", "forces and coefficients", "post-processed derived fields"]
+domain: [computational fluid dynamics, turbulence, multiphase flow, conjugate heat transfer]
+hardware: {minimum: "multi-core CPU", recommended: "HPC cluster with MPI", verified_here: "not run"}
+dependencies: {python: null, key: [openfoam, mpi], isolated_env: null}
+weights: {pretrained: false, bundled_with_package: false, note: "Classical numerics; no learned parameters."}
+limitations:
+  - "Needs a meshed case and solver configuration; it is not a one-call API and would need a different execution model from SciCore's per-environment Python workers."
+  - "Turbulence results depend heavily on the model and the mesh; a converged-looking run can still be wrong."
+keywords: [openfoam, cfd, navier-stokes, turbulence, finite volume, multiphase, mesh]
+metadata_sources: ["https://pubs.aip.org/aip/cip/article/12/6/620/136299", "https://www.openfoam.com/"]
+---
+id: fenicsx
+name: "FEniCSx (DOLFINx)"
+version: "0.9"
+category: Continuum mechanics and PDEs
+discipline: physics
+tasks: [physics.fem_static, physics.pde_solve]
+description: >-
+  A finite-element framework that compiles variational forms written in UFL into optimised kernels,
+  with parallel assembly and solvers over PETSc. The reference open-source platform for serious
+  finite-element work, well beyond what a pure-Python assembler can do.
+status: pending
+status_detail: >-
+  Not executable here. DOLFINx depends on PETSc, MPI and compiled form kernels; it is distributed
+  through conda-forge, Debian/Ubuntu packages and containers, and has no pip wheel that works in an
+  isolated virtualenv, which is how every SciCore environment is built. scikit-fem serves
+  physics.fem_static and physics.pde_solve instead: pure Python, far smaller in scope, and honest
+  about it.
+paper:
+  title: "The FEniCS Project Version 1.5"
+  authors: Martin S. Alnaes, Jan Blechta, Johan Hake, August Johansson, Benjamin Kehlet, Anders Logg, Chris Richardson, Johannes Ring, Marie E. Rognes, Garth N. Wells
+  institutions: "Simula Research Laboratory; University of Cambridge; University of Oslo and others"
+  venue: "Archive of Numerical Software 3(100)"
+  year: 2015
+  doi: 10.11588/ans.2015.100.20553
+  url: https://journals.ub.uni-heidelberg.de/index.php/ans/article/view/20553
+code: {repo: https://github.com/FEniCS/dolfinx, package: fenics-dolfinx, web: https://fenicsproject.org/}
+license: {spdx: LGPL-3.0-or-later, source: "COPYING.LESSER at https://github.com/FEniCS/dolfinx"}
+inputs: ["variational form in UFL", "mesh", "boundary conditions", "material parameters"]
+outputs: ["finite-element solution fields", "derived quantities", "error estimates"]
+domain: [finite elements, continuum mechanics, multiphysics, PDE-constrained problems]
+hardware: {minimum: "CPU", recommended: "multi-core CPU or cluster with MPI", verified_here: "not run"}
+dependencies: {python: ">=3.9", key: [fenics-dolfinx, petsc4py, mpi4py, ufl, basix], isolated_env: null}
+weights: {pretrained: false, bundled_with_package: false, note: "Classical numerics; no learned parameters."}
+limitations:
+  - "Installation needs conda, system packages or a container, not pip, so it does not fit the isolated-virtualenv model used by every other integration here."
+  - "Writing a variational form is programming; exposing it safely through a web form would need a restricted problem vocabulary rather than arbitrary UFL."
+keywords: [fenics, dolfinx, finite element, ufl, petsc, multiphysics, variational form]
+metadata_sources: ["https://journals.ub.uni-heidelberg.de/index.php/ans/article/view/20553", "https://fenicsproject.org/"]
+---
+id: nvidia-physicsnemo
+name: "NVIDIA PhysicsNeMo (formerly Modulus)"
+version: "1.x"
+category: Scientific machine learning
+discipline: physics
+tasks: [physics.pde_solve, physics.operator_learning]
+description: >-
+  NVIDIA's framework for physics-informed and operator-learning models at scale: PINNs, Fourier
+  neural operators, graph networks and trained weather and CFD surrogates, built for multi-GPU
+  training and inference.
+status: pending
+status_detail: >-
+  Not executable here. PhysicsNeMo targets CUDA GPUs and pulls in a large dependency stack
+  (including optional custom CUDA kernels); its pretrained domain models are distributed through
+  NVIDIA NGC, which this deployment cannot reach, and there is no GPU in this environment. DeepXDE
+  serves the PINN and operator-learning tasks instead, training small networks from scratch on CPU.
+paper:
+  title: "NVIDIA PhysicsNeMo (open-source framework; no peer-reviewed framework paper)"
+  authors: NVIDIA Corporation
+  institutions: NVIDIA Corporation
+  venue: "Software release; the underlying methods are published separately (Raissi 2019 for PINNs, Li 2021 for FNO)"
+  year: 2023
+  url: https://github.com/NVIDIA/physicsnemo
+code: {repo: https://github.com/NVIDIA/physicsnemo, package: nvidia-physicsnemo, web: https://developer.nvidia.com/physicsnemo}
+license: {spdx: Apache-2.0, source: "LICENSE.txt at https://github.com/NVIDIA/physicsnemo"}
+inputs: ["PDE and geometry definition", "training data", "model configuration"]
+outputs: ["trained surrogate", "field predictions", "training diagnostics"]
+domain: [physics-informed learning, neural operators, CFD and weather surrogates]
+hardware: {minimum: "CUDA GPU", recommended: "multi-GPU node", verified_here: "not run"}
+dependencies: {python: ">=3.10", key: [nvidia-physicsnemo, torch, warp-lang], isolated_env: null}
+weights: {pretrained: true, bundled_with_package: false, note: "Domain model checkpoints are distributed through NVIDIA NGC, which this deployment cannot reach."}
+limitations:
+  - "No peer-reviewed paper for the framework itself; accuracy claims belong to the individual models it implements."
+  - "GPU-only in practice."
+keywords: [modulus, physicsnemo, nvidia, pinn, neural operator, fno, surrogate, gpu]
+metadata_sources: ["https://github.com/NVIDIA/physicsnemo", "https://developer.nvidia.com/physicsnemo"]
+---
+id: fourier-neural-operator
+name: "Fourier Neural Operator (neuraloperator)"
+version: "1.x"
+category: Scientific machine learning
+discipline: physics
+tasks: [physics.operator_learning]
+description: >-
+  A neural operator that parameterises the integral kernel in Fourier space, giving
+  resolution-invariant solution operators for families of PDEs. The main alternative inductive bias
+  to DeepONet, and the stronger of the two on many benchmark PDEs.
+status: pending
+status_detail: >-
+  Not executable here. The library installs from PyPI, but the published results depend on the
+  authors' benchmark datasets (Burgers, Darcy flow, Navier-Stokes), which are distributed through
+  Zenodo and Google Drive -- hosts this deployment's egress policy blocks -- and training an FNO to
+  a meaningful error on CPU takes hours. Training one on a tiny synthetic problem would produce a
+  number that could not be compared with anything published, so it is listed rather than run.
+paper:
+  title: "Fourier Neural Operator for Parametric Partial Differential Equations"
+  authors: Zongyi Li, Nikola Kovachki, Kamyar Azizzadenesheli, Burigede Liu, Kaushik Bhattacharya, Andrew Stuart, Anima Anandkumar
+  institutions: California Institute of Technology; Purdue University
+  venue: "International Conference on Learning Representations (ICLR) 2021; arXiv:2010.08895"
+  year: 2021
+  doi: 10.48550/arXiv.2010.08895
+  url: https://arxiv.org/abs/2010.08895
+code: {repo: https://github.com/neuraloperator/neuraloperator, package: neuraloperator}
+license: {spdx: MIT, source: "LICENSE at https://github.com/neuraloperator/neuraloperator"}
+inputs: ["input function fields on a grid", "training dataset", "model configuration"]
+outputs: ["predicted solution fields", "relative L2 error on held-out functions"]
+domain: [operator learning, PDE surrogates, scientific machine learning]
+hardware: {minimum: "GPU in practice", recommended: "GPU with 16+ GB VRAM", verified_here: "not run"}
+dependencies: {python: ">=3.9", key: [neuraloperator, torch], isolated_env: null}
+weights: {pretrained: false, bundled_with_package: false, note: "Trained per problem; the benchmark datasets, not weights, are what cannot be reached."}
+limitations:
+  - "Resolution invariance holds for the spectral layers, not for the data distribution: accuracy degrades off-distribution."
+  - "Published errors are tied to specific benchmark datasets; a number trained on anything else is not comparable with them."
+keywords: [fno, fourier neural operator, operator learning, resolution invariant, pde surrogate, sciml]
+metadata_sources: ["https://arxiv.org/abs/2010.08895", "https://github.com/neuraloperator/neuraloperator"]

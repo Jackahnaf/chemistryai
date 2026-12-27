@@ -6,13 +6,32 @@ import { runCard } from "./results.js";
 import { openModel } from "./registry.js";
 
 const EXAMPLES = [
-  { k: "Materials", q: "What is the formation energy of this crystal?" },
-  { k: "Porous materials", q: "How much CO2 does IRMOF-1 adsorb at 298 K and 1 bar?" },
-  { k: "Geometry", q: "Relax this structure and report the lattice constant" },
-  { k: "Pharmaceutical", q: "Is this molecule likely to be mutagenic, and how soluble is it?" },
-  { k: "Screening", q: "Screen these SMILES for drug-likeness" },
-  { k: "Defects", q: "Remove one organic linker from this MOF, then recompute its pore descriptors" },
+  { d: "chemistry", k: "Materials", q: "What is the formation energy of this crystal?" },
+  { d: "chemistry", k: "Porous materials", q: "How much CO2 does IRMOF-1 adsorb at 298 K and 1 bar?" },
+  { d: "chemistry", k: "Geometry", q: "Relax this structure and report the lattice constant" },
+  { d: "chemistry", k: "Pharmaceutical", q: "Is this molecule likely to be mutagenic, and how soluble is it?" },
+  { d: "chemistry", k: "Screening", q: "Screen these SMILES for drug-likeness" },
+  { d: "chemistry", k: "Defects", q: "Remove one organic linker from this MOF, then recompute its pore descriptors" },
+  { d: "physics", k: "PDEs", q: "Solve the Poisson equation on the unit square and tell me the error" },
+  { d: "physics", k: "Electromagnetism", q: "What are the cutoff frequencies of a rectangular waveguide?" },
+  { d: "physics", k: "Structural mechanics", q: "Compute the stress and displacement of a cantilever beam under load" },
+  { d: "physics", k: "Astrophysics", q: "Run an N-body integration of the inner solar system" },
+  { d: "physics", k: "Cosmology", q: "What is the luminosity distance at redshift 1?" },
+  { d: "physics", k: "Operator learning", q: "Train a neural operator on the antiderivative operator" },
+  { d: "biology", k: "Sequences", q: "Find the open reading frames in this DNA sequence" },
+  { d: "biology", k: "Alignment", q: "Align these two protein sequences and report the identity" },
+  { d: "biology", k: "Protein design", q: "Design sequences for this protein backbone" },
+  { d: "biology", k: "Systems biology", q: "Simulate this SBML kinetic model and find its steady state" },
+  { d: "biology", k: "Imaging", q: "Segment the cell nuclei in this microscopy image" },
+  { d: "biology", k: "Transcriptomics", q: "Cluster the cells in this single-cell RNA-seq count matrix" },
 ];
+
+// With a discipline chosen, show that discipline's prompts; with none, show two from each so the
+// workspace reads as one place for all three rather than a chemistry page with extras.
+function exampleSet(discipline) {
+  if (discipline) return EXAMPLES.filter((e) => e.d === discipline);
+  return ["chemistry", "physics", "biology"].flatMap((d) => EXAMPLES.filter((e) => e.d === d).slice(0, 2));
+}
 
 export function chatView(app) {
   const scroll = el("div.chat-scroll");
@@ -57,7 +76,7 @@ function welcome(app) {
   const box = el("div.welcome", {}, [
     el("h1", { text: "What would you like to compute?" }),
     el("p.lede", {
-      text: "Describe the calculation in your own words. ChemistryAI works out which of its verified models "
+      text: "Describe the calculation in your own words. SciCore works out which of its verified models "
         + "applies, asks for anything missing, runs the real model and reports the numbers with their units.",
     }),
     el("div.rowgap", { style: "margin-bottom:18px" }, [
@@ -68,7 +87,7 @@ function welcome(app) {
         ? el("span.tag.accent", { text: `conversational planning: ${assistant.model}` })
         : el("span.tag.warn", { text: "conversational planning off (no ANTHROPIC_API_KEY)" }),
     ]),
-    el("div.examples", {}, EXAMPLES.map((e) =>
+    el("div.examples", {}, exampleSet(app.discipline).map((e) =>
       el("button.example", {
         onclick: () => { app.chat.composer.setText(e.q); app.chat.composer.focus(); },
       }, [el("span.k", { text: e.k }), el("span.q", { text: e.q })]))),

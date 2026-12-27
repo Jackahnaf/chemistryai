@@ -17,12 +17,12 @@ from .discovery import get_ontology, recommend
 from .llm import llm_status
 from .registry import PENDING_STATUS, STATUSES, get_registry
 from .runner import get_runner
-from .tasks import CATEGORIES, TASKS
+from .tasks import CATEGORIES, DISCIPLINES, TASKS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
 
-app = FastAPI(title="ChemistryAI", version=__version__,
+app = FastAPI(title="SciCore", version=__version__,
               description="A unified, queryable registry and execution layer for computational chemistry and materials models.")
 
 
@@ -69,15 +69,21 @@ def meta():
         "version": __version__,
         "stats": reg.stats(),
         "statuses": STATUSES,
+        "disciplines": [{"id": d, "description": desc,
+                         "stats": reg.stats()["by_discipline"].get(d, {}),
+                         "categories": sorted({t.category for t in TASKS.values() if t.discipline == d})}
+                        for d, desc in DISCIPLINES.items()],
         "pending_status": PENDING_STATUS,
         "assistant": llm_status(),
         "concepts": [{"id": c.id, "label": c.label, "tasks": c.tasks, "unavailable": bool(c.gap)}
                      for c in get_ontology().concepts],
         "pending_models": [{"id": p["id"], "name": p["name"], "tasks": p.get("tasks", []),
                             "why": p.get("status_detail", ""), "paper": p.get("paper", {}),
-                            "code": p.get("code", {})} for p in reg.pending],
+                            "code": p.get("code", {}), "category": p.get("category", ""),
+                            "discipline": _pending_discipline(p)} for p in reg.pending],
         "categories": CATEGORIES,
-        "tasks": [{"id": t.id, "name": t.name, "category": t.category, "description": t.description,
+        "tasks": [{"id": t.id, "name": t.name, "category": t.category, "discipline": t.discipline,
+                   "description": t.description,
                    "input_schema": t.input_schema, "output_description": t.output_description,
                    "comparison_caveat": t.comparison_caveat,
                    "n_models": len(reg.for_task(t.id)), "n_executable": len(reg.executable_for_task(t.id))}
@@ -88,18 +94,31 @@ def meta():
     }
 
 
+def _pending_discipline(p: dict) -> str:
+    """A parked record's discipline: declared, else derived from the tasks it would serve."""
+    if p.get("discipline"):
+        return p["discipline"] if isinstance(p["discipline"], str) else p["discipline"][0]
+    for t in p.get("tasks", []):
+        if t in TASKS:
+            return TASKS[t].discipline
+    return "chemistry"
+
+
 @app.get("/api/models")
 def list_models(task: str | None = None, category: str | None = None, status: str | None = None,
-                input_type: str | None = None, domain: str | None = None, runnable: bool | None = None,
-                license_type: str | None = None, text: str | None = None):
+                discipline: str | None = None, input_type: str | None = None, domain: str | None = None,
+                runnable: bool | None = None, license_type: str | None = None, text: str | None = None):
     reg = get_registry()
-    ms = reg.filter(task=task, category=category, status=status, input_type=input_type,
+    if discipline and discipline not in DISCIPLINES:
+        raise HTTPException(400, f"unknown discipline '{discipline}'; use one of {sorted(DISCIPLINES)}")
+    ms = reg.filter(task=task, category=category, status=status, discipline=discipline, input_type=input_type,
                     domain=domain, runnable=runnable, license_type=license_type, text=text)
     return {"count": len(ms), "models": [_summary(m) for m in ms]}
 
 
 def _summary(m):
-    return {"id": m.id, "name": m.name, "version": m.version, "category": m.category, "status": m.status,
+    return {"id": m.id, "name": m.name, "version": m.version, "category": m.category,
+            "discipline": m.discipline, "disciplines": m.disciplines, "status": m.status,
             "runnable": m.runnable, "tasks": m.tasks, "executable_tasks": m.execution.get("tasks", []),
             "description": m.description, "inputs": m.inputs, "outputs": m.outputs, "domain": m.domain,
             "license": m.license.get("spdx"), "paper_year": m.paper.get("year"),
@@ -237,7 +256,8 @@ def task_detail(task_id: str):
     if task_id not in TASKS:
         raise HTTPException(404, f"unknown task '{task_id}'")
     t, reg = TASKS[task_id], get_registry()
-    return {"id": t.id, "name": t.name, "category": t.category, "description": t.description,
+    return {"id": t.id, "name": t.name, "category": t.category, "discipline": t.discipline,
+            "description": t.description,
             "input_schema": t.input_schema, "output_description": t.output_description,
             "comparable_fields": [c.__dict__ for c in t.comparable],
             "comparison_caveat": t.comparison_caveat,
@@ -248,13 +268,17 @@ def task_detail(task_id: str):
 @app.get("/api/examples")
 def examples():
     """Ready-made inputs so the demo can be driven without hunting for a structure."""
-    ex = {}
+    ex, bio = {}, {}
     d = os.path.join(ROOT, "examples")
     for fn in sorted(os.listdir(d)):
+        path = os.path.join(d, fn)
         if fn.endswith((".cif", ".xyz")):
-            with open(os.path.join(d, fn)) as fh:
+            with open(path) as fh:
                 ex[fn] = fh.read()
-    return {"structures": ex, "smiles": {
+        elif fn.endswith((".pdb", ".fasta", ".msh", ".xml")):
+            with open(path) as fh:
+                bio[fn] = fh.read()
+    return {"structures": ex, "biological": bio, "smiles": {
         "ethanol": "CCO", "aspirin": "CC(=O)Oc1ccccc1C(=O)O", "caffeine": "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
         "benzene": "c1ccccc1", "paracetamol": "CC(=O)Nc1ccc(O)cc1", "imatinib fragment": "Cc1ccc(Nc2nccc(-c3cccnc3)n2)cc1"},
         "reactions": {"thioether formation (RXNMapper example)":

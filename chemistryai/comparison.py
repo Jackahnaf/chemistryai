@@ -28,10 +28,17 @@ def _dig(d: Any, path: str):
 
 
 def _geometry_key(result: RunResult) -> str:
-    """Hash of the input geometry actually used, so 'same geometry' is checkable."""
+    """Hash of the input the run actually used, so 'same geometry' is checkable.
+
+    'Geometry' is the chemistry name for it; for a biological task the same role is played by the
+    structure, the sequence or the receptor, and for a physics task by the named reference problem.
+    All of them are hashed here so one context key covers every discipline.
+    """
     inp = result.inputs or {}
-    basis = inp.get("structure") or inp.get("smiles") or inp.get("reaction_smiles") or ""
-    extra = f"{inp.get('format','')}|{inp.get('charge',0)}|{inp.get('unpaired_electrons',0)}"
+    basis = (inp.get("structure") or inp.get("smiles") or inp.get("reaction_smiles")
+             or inp.get("sequence") or inp.get("receptor") or inp.get("problem")
+             or inp.get("system") or inp.get("model") or inp.get("sbml") or "")
+    extra = f"{inp.get('format','')}|{inp.get('charge',0)}|{inp.get('unpaired_electrons',0)}|{inp.get('chain','')}"
     return hashlib.sha256((str(basis).strip() + "|" + extra).encode()).hexdigest()[:16]
 
 
@@ -51,6 +58,11 @@ def _context(result: RunResult, keys: tuple[str, ...]) -> dict:
             ctx[k] = (result.inputs or {}).get("reaction_smiles")
         elif k == "fingerprint":
             ctx[k] = json.dumps(result.params or {}, sort_keys=True)
+        elif k in (result.outputs or {}):
+            # Context the adapter itself reports: a mesh hash, the dimensions actually used, the
+            # material constants it resolved from defaults. Taking these from the outputs rather
+            # than the request is what makes two runs comparable when one of them relied on a default.
+            ctx[k] = (result.outputs or {})[k]
         else:
             ctx[k] = (result.params or {}).get(k, (result.inputs or {}).get(k))
     return ctx

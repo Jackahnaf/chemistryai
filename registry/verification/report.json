@@ -1,13 +1,85 @@
 {
-  "generated": "2026-12-11T18:49:40Z",
+  "generated": "2026-12-27T01:53:47Z",
   "machine": {
     "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
     "python": "3.11.18",
     "cpu_count": 4,
     "gpu": "none"
   },
-  "note": "Each entry records whether the integration ran here and how long it took. These are integration checks and timings, not accuracy benchmarks.",
+  "note": "Each entry records whether the integration ran here and how long it took. These are integration checks and timings, not accuracy benchmarks. The physics and biology rows were verified on 2026-12-27 in a container where the chemistry environments were not installed, so the chemistry rows are carried over from the earlier run on a machine where they were; re-run scripts/verify_integrations.py where every environment is built to regenerate the whole report in one pass.",
   "results": [
+    {
+      "model_id": "alphafold2",
+      "status": "pending",
+      "skipped": true,
+      "reason": "Not executable here. AlphaFold needs tens of gigabytes of genetic databases (BFD, UniRef90, MGnify) plus jackhmmer/HHblits to build an MSA, and the parameters are distributed under CC BY-NC 4.0, which forbids commercial use. Neither the databases nor a GPU are available in this deployment, and the non-commercial parameter licence would have to be accepted per deployment rather than assumed. A hosted alternative (the EBI AlphaFold DB) covers known sequences but is a lookup, not a prediction."
+    },
+    {
+      "model_id": "alphafold3",
+      "status": "pending",
+      "skipped": true,
+      "reason": "Not executable here. The code is available for academic use only and the model parameters are released under a separate request-and-approval process with terms that prohibit commercial use and redistribution. SciCore does not hold those parameters and will not imply that it can run the model. A GPU would also be required."
+    },
+    {
+      "model_id": "esmfold",
+      "status": "pending",
+      "skipped": true,
+      "reason": "Not executable here. The checkpoints are served from Hugging Face, which this deployment's egress policy blocks (the same block that parks several chemistry models), and the 3B-parameter model needs roughly 16 GB of GPU memory for sequences of a few hundred residues. On a network that reaches Hugging Face and with a GPU, this is the most tractable of the folding models to integrate: the adapter would be a thin wrapper over esm.pretrained.esmfold_v1."
+    },
+    {
+      "model_id": "esm2",
+      "status": "pending",
+      "skipped": true,
+      "reason": "Not executable here. The checkpoints are served from Hugging Face and Meta's download endpoint, both blocked by this deployment's egress policy. The 650M model would run on CPU at a few seconds per sequence, so this is a network restriction rather than a hardware one."
+    },
+    {
+      "model_id": "cellpose",
+      "status": "pending",
+      "skipped": true,
+      "reason": "Not executable here. The package installs from PyPI, but the pretrained model files are served from www.cellpose.org and Hugging Face, neither of which this deployment's egress policy allows, so no segmentation could be verified. With the model files present it would run on CPU at a few seconds per image, and SciCore's existing bio.cell_segmentation task contract would accept it unchanged."
+    },
+    {
+      "model_id": "scvi",
+      "status": "pending",
+      "skipped": true,
+      "reason": "Not executable here. Unlike the catalogue's other biology entries this needs no downloaded weights -- it trains on the user's own matrix -- but scvi-tools pulls in PyTorch Lightning and JAX, and training a usable model on a realistic dataset needs a GPU and minutes to hours. Adding a half-trained VAE that returns a latent space of no scientific value would be worse than saying it is not integrated, so it is listed here instead. The Scanpy record covers the classical pipeline for the same task."
+    },
+    {
+      "model_id": "autodock-vina",
+      "status": "pending",
+      "skipped": true,
+      "reason": "Not executable here, and this one is a near miss rather than a hard block. The Vina engine and Meeko's ligand preparation both install and work in this environment: a SMILES string is protonated, embedded in 3-D and typed to PDBQT successfully, and the docking engine initialises. What does not work is automatic receptor preparation: Meeko's receptor tool reported success but wrote an empty PDBQT, and docking against an unusable receptor returns affinities of exactly zero. Rather than ship a task that looks operational and silently scores nothing, SciCore lists docking as catalogue-only until receptor preparation is verified end to end. Requiring users to bring their own prepared PDBQT would work technically but is precisely the software-engineering burden this platform exists to remove."
+    },
+    {
+      "model_id": "deeppurpose",
+      "status": "pending",
+      "skipped": true,
+      "reason": "Not executable here. The pretrained models are hosted on Dropbox and Harvard Dataverse, which this deployment's egress policy blocks, so no affinity could be predicted or verified."
+    },
+    {
+      "model_id": "openfoam",
+      "status": "pending",
+      "skipped": true,
+      "reason": "Not executable here. OpenFOAM is a large C++ application distributed as system packages or source, not a Python wheel: it cannot be installed into an isolated virtualenv the way every other SciCore integration is, and a realistic case needs mesh generation, case-directory setup and minutes to hours of multi-core solve time. SciCore's physics.transport task is served instead by FiPy, which solves genuine transport equations in one dimension and says plainly that it is not a Navier-Stokes solver."
+    },
+    {
+      "model_id": "fenicsx",
+      "status": "pending",
+      "skipped": true,
+      "reason": "Not executable here. DOLFINx depends on PETSc, MPI and compiled form kernels; it is distributed through conda-forge, Debian/Ubuntu packages and containers, and has no pip wheel that works in an isolated virtualenv, which is how every SciCore environment is built. scikit-fem serves physics.fem_static and physics.pde_solve instead: pure Python, far smaller in scope, and honest about it."
+    },
+    {
+      "model_id": "nvidia-physicsnemo",
+      "status": "pending",
+      "skipped": true,
+      "reason": "Not executable here. PhysicsNeMo targets CUDA GPUs and pulls in a large dependency stack (including optional custom CUDA kernels); its pretrained domain models are distributed through NVIDIA NGC, which this deployment cannot reach, and there is no GPU in this environment. DeepXDE serves the PINN and operator-learning tasks instead, training small networks from scratch on CPU."
+    },
+    {
+      "model_id": "fourier-neural-operator",
+      "status": "pending",
+      "skipped": true,
+      "reason": "Not executable here. The library installs from PyPI, but the published results depend on the authors' benchmark datasets (Burgers, Darcy flow, Navier-Stokes), which are distributed through Zenodo and Google Drive -- hosts this deployment's egress policy blocks -- and training an FNO to a meaningful error on CPU takes hours. Training one on a tiny synthetic problem would produce a number that could not be compared with anything published, so it is listed rather than run."
+    },
     {
       "model_id": "chgnet-0.3.0",
       "model_name": "CHGNet",
@@ -971,6 +1043,332 @@
       "status": "catalog-only",
       "skipped": true,
       "reason": "unimol-tools installs from PyPI, but the pretrained weights are downloaded from hosts this deployment cannot reach. Nothing is executed here."
+    },
+    {
+      "model_id": "scikit-fem",
+      "model_name": "scikit-fem",
+      "task": "physics.pde_solve",
+      "ok": true,
+      "wall_s": 0.3,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.245,
+        "total_s": 0.248
+      },
+      "versions": {
+        "scikit-fem": "13.0.0",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "meshio": "5.3.5"
+      },
+      "sample_output": {
+        "value": 4.228978897758797e-11,
+        "unit": "dimensionless"
+      }
+    },
+    {
+      "model_id": "scikit-fem",
+      "model_name": "scikit-fem",
+      "task": "physics.fem_static",
+      "ok": true,
+      "wall_s": 0.01,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.008,
+        "total_s": 0.008
+      },
+      "versions": {
+        "scikit-fem": "13.0.0",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "meshio": "5.3.5"
+      },
+      "sample_output": {
+        "value": 0.07278262867647063,
+        "unit": "K"
+      }
+    },
+    {
+      "model_id": "scikit-fem",
+      "model_name": "scikit-fem",
+      "task": "physics.em_modes",
+      "ok": true,
+      "wall_s": 0.01,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.01,
+        "total_s": 0.01
+      },
+      "versions": {
+        "scikit-fem": "13.0.0",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "meshio": "5.3.5"
+      },
+      "sample_output": {
+        "value": 6.565380481551035,
+        "unit": "GHz"
+      }
+    },
+    {
+      "model_id": "fipy",
+      "model_name": "FiPy",
+      "task": "physics.transport",
+      "ok": true,
+      "wall_s": 0.38,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.376,
+        "total_s": 0.376
+      },
+      "versions": {
+        "fipy": "4.0.3",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1"
+      }
+    },
+    {
+      "model_id": "qutip",
+      "model_name": "QuTiP",
+      "task": "physics.quantum_dynamics",
+      "ok": true,
+      "wall_s": 0.46,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.458,
+        "total_s": 0.458
+      },
+      "versions": {
+        "qutip": "5.3.1",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1"
+      }
+    },
+    {
+      "model_id": "rebound",
+      "model_name": "REBOUND",
+      "task": "physics.nbody",
+      "ok": true,
+      "wall_s": 0.02,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.016,
+        "total_s": 0.017
+      },
+      "versions": {
+        "rebound": "5.2.5",
+        "numpy": "2.4.6"
+      },
+      "sample_output": {
+        "value": 4.572049292412987e-16,
+        "unit": "dimensionless"
+      }
+    },
+    {
+      "model_id": "astropy-cosmology",
+      "model_name": "Astropy (cosmology)",
+      "task": "physics.cosmology",
+      "ok": true,
+      "wall_s": 0.51,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.513,
+        "total_s": 0.513
+      },
+      "versions": {
+        "astropy": "8.0.3",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1"
+      }
+    },
+    {
+      "model_id": "deepxde-pinn",
+      "model_name": "DeepXDE (physics-informed neural network)",
+      "task": "physics.pde_solve",
+      "ok": true,
+      "wall_s": 5.84,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 5.777,
+        "total_s": 5.779
+      },
+      "versions": {
+        "deepxde": "1.15.1",
+        "torch": "2.16.0",
+        "numpy": "2.4.6"
+      },
+      "sample_output": {
+        "value": 0.01030862095955675,
+        "unit": "dimensionless"
+      }
+    },
+    {
+      "model_id": "deepxde-deeponet",
+      "model_name": "DeepONet (DeepXDE implementation)",
+      "task": "physics.operator_learning",
+      "ok": true,
+      "wall_s": 0.62,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.621,
+        "total_s": 0.621
+      },
+      "versions": {
+        "deepxde": "1.15.1",
+        "torch": "2.16.0",
+        "numpy": "2.4.6"
+      }
+    },
+    {
+      "model_id": "biopython-sequence",
+      "model_name": "Biopython (sequence analysis)",
+      "task": "bio.sequence_analysis",
+      "ok": true,
+      "wall_s": 0.09,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.038,
+        "total_s": 0.041
+      },
+      "versions": {
+        "biopython": "1.89",
+        "numpy": "2.4.6"
+      }
+    },
+    {
+      "model_id": "biopython-sequence",
+      "model_name": "Biopython (sequence analysis)",
+      "task": "bio.sequence_alignment",
+      "ok": true,
+      "wall_s": 0.07,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.062,
+        "total_s": 0.062
+      },
+      "versions": {
+        "biopython": "1.89",
+        "numpy": "2.4.6"
+      }
+    },
+    {
+      "model_id": "biopython-structure",
+      "model_name": "Biopython (structure analysis)",
+      "task": "bio.structure_analysis",
+      "ok": true,
+      "wall_s": 0.04,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.043,
+        "total_s": 0.043
+      },
+      "versions": {
+        "biopython": "1.89",
+        "numpy": "2.4.6"
+      }
+    },
+    {
+      "model_id": "proteinmpnn-v48-020",
+      "model_name": "ProteinMPNN (vanilla, 0.20 A backbone noise)",
+      "task": "bio.protein_design",
+      "ok": true,
+      "wall_s": 0.19,
+      "timing": {
+        "load_s": 0.035,
+        "compute_s": 0.149,
+        "total_s": 0.185
+      },
+      "versions": {
+        "torch": "2.16.0",
+        "numpy": "2.4.6",
+        "weights": "vanilla/v_48_020.pt"
+      },
+      "sample_output": {
+        "value": 1.4797,
+        "unit": "nats/residue"
+      }
+    },
+    {
+      "model_id": "proteinmpnn-soluble-v48-020",
+      "model_name": "ProteinMPNN (soluble weights, 0.20 A backbone noise)",
+      "task": "bio.protein_design",
+      "ok": true,
+      "wall_s": 0.2,
+      "timing": {
+        "load_s": 0.044,
+        "compute_s": 0.16,
+        "total_s": 0.203
+      },
+      "versions": {
+        "torch": "2.16.0",
+        "numpy": "2.4.6",
+        "weights": "soluble/v_48_020.pt"
+      },
+      "sample_output": {
+        "value": 1.7197,
+        "unit": "nats/residue"
+      }
+    },
+    {
+      "model_id": "libroadrunner",
+      "model_name": "libRoadRunner",
+      "task": "bio.systems_simulation",
+      "ok": true,
+      "wall_s": 0.05,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.045,
+        "total_s": 0.046
+      },
+      "versions": {
+        "libroadrunner": "2.12.0",
+        "numpy": "2.4.6"
+      }
+    },
+    {
+      "model_id": "scikit-image-segmentation",
+      "model_name": "scikit-image (threshold and watershed segmentation)",
+      "task": "bio.cell_segmentation",
+      "ok": true,
+      "wall_s": 0.38,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 0.381,
+        "total_s": 0.381
+      },
+      "versions": {
+        "scikit-image": "0.26.0",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "imageio": "2.39.0"
+      },
+      "sample_output": {
+        "value": 15,
+        "unit": "count"
+      }
+    },
+    {
+      "model_id": "scanpy",
+      "model_name": "Scanpy",
+      "task": "bio.single_cell",
+      "ok": true,
+      "wall_s": 2.44,
+      "timing": {
+        "load_s": 0.0,
+        "compute_s": 2.436,
+        "total_s": 2.436
+      },
+      "versions": {
+        "scanpy": "1.11.5",
+        "anndata": "0.12.19",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "leidenalg": "0.12.0"
+      },
+      "sample_output": {
+        "value": 4,
+        "unit": "count"
+      }
     }
   ]
 }

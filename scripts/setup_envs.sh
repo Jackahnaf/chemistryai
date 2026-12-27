@@ -51,6 +51,14 @@ mkenv raspa     RASPA2 ase numpy                    # compiles RASPA2's C code f
 # and it needs torch 2.2.x (graphbolt ships per-torch libraries up to 2.2.1) and matgl 1.1.x.
 mkenv matgldgl  "matgl==1.1.3" "dgl==2.1.0" "torch==2.2.1" "torchdata==0.7.1" "ase==3.23.0" "numpy<2" "pandas<2.3" "pymatgen<2025" pydantic rdkit
 
+# Phase 3: physics and biology.
+# Three environments, not one per model: the pure-Python scientific stacks share 'physics' and
+# 'bio', and everything that needs PyTorch shares 'torchsci', so torch is installed once for the
+# PINN, the neural operator and ProteinMPNN rather than three times.
+mkenv physics   scikit-fem fipy qutip rebound astropy numpy scipy meshio
+mkenv bio       biopython scikit-image libroadrunner scanpy igraph leidenalg imageio pooch numpy scipy
+mkenv torchsci  deepxde torch numpy scipy
+
 # the web application itself
 uv venv .venv --python "$PY" -q
 uv pip install --python .venv/bin/python fastapi "uvicorn[standard]" pyyaml pydantic pytest httpx python-multipart ase numpy anthropic -q   # ase/numpy only for scripts/audit_models.py

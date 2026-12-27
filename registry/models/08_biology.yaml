@@ -1,0 +1,448 @@
+# Biology: sequence and genomics analysis, protein structure and design, systems biology,
+# imaging and single-cell transcriptomics.
+#
+# Every record here executes in this deployment. Structure prediction (AlphaFold, ESMFold),
+# protein language models (ESM-2), learned cell segmentation (Cellpose), deep generative
+# single-cell models (scVI), docking (AutoDock Vina) and drug-target interaction models
+# (DeepPurpose) are known and relevant but are NOT executable here; they are parked in
+# registry/pending/catalog_only.yaml, each with the reason.
+---
+id: biopython-sequence
+name: "Biopython (sequence analysis)"
+version: 1.89
+category: Genomics and sequence analysis
+tasks: [bio.sequence_analysis, bio.sequence_alignment]
+description: >-
+  Deterministic nucleotide and protein sequence analysis: composition, GC content, nearest-neighbour
+  melting temperature, open reading frames in all six frames with their translations, and the
+  standard sequence-derived protein properties (molecular weight, isoelectric point, GRAVY,
+  aromaticity, instability index, extinction coefficient). Also optimal pairwise alignment,
+  global (Needleman-Wunsch) or local (Smith-Waterman), with an explicit substitution matrix.
+status: working
+status_detail: "Runs in the 'bio' environment on CPU. Sequences up to 200,000 letters; alignments up to 20,000."
+paper:
+  title: "Biopython: freely available Python tools for computational molecular biology and bioinformatics"
+  authors: Peter J. A. Cock, Tiago Antao, Jeffrey T. Chang, Brad A. Chapman, Cymon J. Cox, Andrew Dalke, et al.
+  institutions: "Open Bioinformatics Foundation (multi-institution)"
+  venue: Bioinformatics 25(11), 1422-1423
+  year: 2009
+  doi: 10.1093/bioinformatics/btp163
+  url: https://academic.oup.com/bioinformatics/article/25/11/1422/330687
+code:
+  repo: https://github.com/biopython/biopython
+  package: biopython
+  web: https://biopython.org/
+license:
+  spdx: "LicenseRef-Biopython-License-Agreement (BSD-like, with parts dual-licensed BSD-3-Clause)"
+  source: "License-Expression in the biopython 1.89 wheel metadata and its bundled LICENSE.rst"
+inputs: [FASTA, "raw nucleotide sequence", "raw amino-acid sequence"]
+outputs: ["composition and length", "GC content", "melting temperature", "open reading frames with peptides",
+          "protein molecular weight, pI, GRAVY, aromaticity, instability index, extinction coefficient",
+          "alignment score, percent identity and similarity, the alignment itself"]
+domain: [genomics, transcript analysis, protein biochemistry, sequence comparison]
+elements: "Nucleotide (ACGT/ACGU) and amino-acid alphabets, including ambiguity codes"
+hardware: {minimum: CPU, recommended: CPU, verified_here: "CPU; a 60-letter sequence and a 20-residue alignment in milliseconds"}
+dependencies: {python: ">=3.11", key: [biopython, numpy], isolated_env: bio}
+weights: {pretrained: false, bundled_with_package: true, note: "No learned parameters. Substitution matrices (BLOSUM, PAM) and genetic-code tables ship inside the biopython package."}
+benchmarks: []
+limitations:
+  - "ORFs are ATG-to-stop stretches in all six frames: candidate coding regions, not gene predictions. No splicing, ribosome-binding site or codon-usage model is applied."
+  - "Protein properties are estimates from published amino-acid scales, not measurements, and ignore post-translational modification, folding and solution conditions."
+  - "The melting temperature uses the SantaLucia 1998 nearest-neighbour parameters at fixed default salt and strand concentrations (50 mM Na+, 25 nM strand); it is not your buffer."
+  - "Pairwise alignment only: no database search, no multiple alignment and no statistical significance (no E-values)."
+  - "Alignment scores are in the units of their substitution matrix and gap penalties, so scores from different settings are not comparable."
+  - "One sequence per request; multi-record FASTA is rejected rather than silently using the first record."
+execution:
+  adapter: "adapters.bio_sequence:BiopythonSequenceAdapter"
+  env: bio
+  tasks: [bio.sequence_analysis, bio.sequence_alignment]
+install: {command: "uv pip install biopython numpy"}
+keywords: [sequence, fasta, dna, rna, protein, orf, gc content, translation, alignment, blosum, identity, genomics]
+metadata_sources:
+  - "https://academic.oup.com/bioinformatics/article/25/11/1422/330687"
+  - "https://biopython.org/docs/latest/"
+  - "PyPI metadata and bundled LICENSE for biopython 1.89"
+comparison_group: {task: bio.sequence_analysis, family: "deterministic sequence analysis"}
+scope:
+  systems: [nucleotide sequences, protein sequences]
+  max_sequence_length: 200000
+---
+id: biopython-structure
+name: "Biopython (structure analysis)"
+version: 1.89
+category: Protein structure
+tasks: [bio.structure_analysis]
+description: >-
+  Deterministic analysis of a protein structure from its coordinates: chains and their one-letter
+  sequences, backbone completeness, radius of gyration, end-to-end distance, the residue contact
+  map and relative contact order, backbone phi/psi angles with the secondary structure they imply,
+  and B-factor statistics.
+status: working
+status_detail: "Runs in the 'bio' environment on CPU; a few hundred residues are analysed in well under a second."
+paper:
+  title: "Biopython: freely available Python tools for computational molecular biology and bioinformatics"
+  authors: Peter J. A. Cock, Tiago Antao, Jeffrey T. Chang, Brad A. Chapman, Cymon J. Cox, Andrew Dalke, et al.
+  institutions: "Open Bioinformatics Foundation (multi-institution)"
+  venue: Bioinformatics 25(11), 1422-1423
+  year: 2009
+  doi: 10.1093/bioinformatics/btp163
+  url: https://academic.oup.com/bioinformatics/article/25/11/1422/330687
+code:
+  repo: https://github.com/biopython/biopython
+  package: biopython
+license:
+  spdx: "LicenseRef-Biopython-License-Agreement (BSD-like, with parts dual-licensed BSD-3-Clause)"
+  source: "License-Expression in the biopython 1.89 wheel metadata and its bundled LICENSE.rst"
+inputs: [PDB]
+outputs: ["chains with residue counts and sequences", "radius of gyration", "end-to-end and maximum CA-CA distance",
+          "contact count and relative contact order", "phi/psi angles", "helical and extended fractions",
+          "missing backbone atoms", "B-factor statistics"]
+domain: [protein structure, structural bioinformatics, model quality inspection]
+hardware: {minimum: CPU, recommended: CPU, verified_here: "CPU; a 20-residue chain in milliseconds"}
+dependencies: {python: ">=3.11", key: [biopython, numpy], isolated_env: bio}
+weights: {pretrained: false, bundled_with_package: false, note: "Deterministic geometry; no learned parameters."}
+benchmarks: []
+limitations:
+  - "Secondary structure is assigned from (phi, psi) regions only, not from backbone hydrogen bonds as DSSP does. The fractions approximate DSSP and must not be reported as DSSP output."
+  - "One chain is analysed per request; inter-chain contacts, interfaces and crystallographic symmetry mates are not considered."
+  - "mmCIF is not accepted here, only PDB, so very large structures that have no PDB-format release cannot be read."
+  - "The B-factor column is reported as it stands. In a predicted structure it usually carries pLDDT, which is not a crystallographic B factor."
+  - "No validation of stereochemistry, clashes or rotamers: this inspects a structure, it does not score it."
+execution:
+  adapter: "adapters.bio_structure:BiopythonStructureAdapter"
+  env: bio
+  tasks: [bio.structure_analysis]
+install: {command: "uv pip install biopython numpy"}
+keywords: [pdb, protein structure, radius of gyration, contact map, ramachandran, secondary structure, chains]
+metadata_sources:
+  - "https://academic.oup.com/bioinformatics/article/25/11/1422/330687"
+  - "https://biopython.org/docs/latest/api/Bio.PDB.html"
+  - "PyPI metadata and bundled LICENSE for biopython 1.89"
+comparison_group: {task: bio.structure_analysis, family: "deterministic structure analysis"}
+scope:
+  systems: [protein structures]
+---
+id: proteinmpnn-v48-020
+name: "ProteinMPNN (vanilla, 0.20 A backbone noise)"
+version: "1.0.1 weights v_48_020"
+category: Protein design
+tasks: [bio.protein_design]
+description: >-
+  A message-passing graph neural network that reads a fixed protein backbone and autoregressively
+  samples amino-acid sequences predicted to fold into it, with a per-residue log-probability score.
+  This is the default published checkpoint, trained with 0.20 A of Gaussian backbone noise, which
+  is the one the authors recommend for designing on experimental and idealised backbones.
+status: working
+status_detail: >-
+  Runs in the 'torchsci' environment on CPU with the published checkpoint. A 20-residue backbone
+  designs in about a second; the 6.7 MB checkpoint and the model code are fetched by
+  scripts/fetch_weights.sh from the authors' repository (MIT licensed), not redistributed here.
+paper:
+  title: "Robust deep learning based protein sequence design using ProteinMPNN"
+  authors: J. Dauparas, I. Anishchenko, N. Bennett, H. Bai, R. J. Ragotte, L. F. Milles, B. I. M. Wicky, et al.
+  institutions: "Institute for Protein Design, University of Washington; Howard Hughes Medical Institute"
+  venue: "Science 378(6615), 49-56"
+  year: 2022
+  doi: 10.1126/science.add2187
+  url: https://pmc.ncbi.nlm.nih.gov/articles/9997061
+code:
+  repo: https://github.com/dauparas/ProteinMPNN
+  package: null
+license:
+  spdx: MIT
+  source: "LICENSE at https://github.com/dauparas/ProteinMPNN (fetched to weights/proteinmpnn/LICENSE by scripts/fetch_weights.sh)"
+inputs: [PDB, "chain identifier", "fixed residue positions", "amino acids to omit"]
+outputs: ["designed sequences", "negative log-probability score per residue", "native sequence recovery", "amino-acid composition of the designs"]
+domain: [protein design, inverse folding, de novo protein engineering]
+elements: "The 20 standard amino acids (cysteine and others can be omitted on request)"
+hardware: {minimum: "CPU, ~1 GB RAM", recommended: "CPU is sufficient for chains up to a few hundred residues", verified_here: "CPU; 3 sequences for a 20-residue backbone in ~1 s after load"}
+dependencies: {python: ">=3.11", key: [torch, numpy], isolated_env: torchsci}
+weights:
+  pretrained: true
+  bundled_with_package: false
+  source: "https://github.com/dauparas/ProteinMPNN/raw/main/vanilla_model_weights/v_48_020.pt"
+  sha256: c9cb4a671d79604111231f8dbfc7c590e06f1197453b7a6854ac6661a642f5bd
+  training_data: "19,700 high-resolution single-chain PDB structures (resolution better than 3.5 A), clustered at 30% sequence identity, with 0.20 A Gaussian noise added to backbone coordinates during training"
+benchmarks:
+  - metric: Native sequence recovery
+    value: 52.4
+    dataset: Native protein backbones (held-out PDB test set)
+    evidence: paper-reported
+    source: https://pmc.ncbi.nlm.nih.gov/articles/9997061
+    note: "Quoted from the paper: 'On native protein backbones, ProteinMPNN has a sequence recovery of 52.4%, compared to 32.9% for Rosetta.' Not re-measured by SciCore."
+  - metric: Native sequence recovery (Rosetta comparison)
+    value: 32.9
+    dataset: Native protein backbones (held-out PDB test set)
+    evidence: paper-reported
+    source: https://pmc.ncbi.nlm.nih.gov/articles/9997061
+    note: "The Rosetta physically-based design baseline reported in the same sentence, for context."
+limitations:
+  - "A design score is the model's own likelihood given the backbone. It is not a measured stability, solubility or expression level, and a well-scoring sequence has not been shown to fold."
+  - "Sampling is stochastic. Compare runs only at identical temperature, seed and sequence count."
+  - "Fixed-backbone design only: it does not generate backbones, and the quality of the design is bounded by the quality of the backbone you give it."
+  - "Side chains, ligands, metals, nucleic acids and non-canonical amino acids are not modelled by this checkpoint as configured here."
+  - "Sequence recovery against the input is only meaningful when the input structure carries its native sequence; for an idealised or generated backbone it is close to meaningless."
+  - "Capped at 1000 residues and 32 sequences per request in this deployment."
+execution:
+  adapter: "adapters.bio_design:ProteinMPNNAdapter"
+  env: torchsci
+  tasks: [bio.protein_design]
+  config: {weight_set: vanilla, weights: v_48_020}
+install: {command: "uv pip install torch numpy && bash scripts/fetch_weights.sh"}
+keywords: [protein design, inverse folding, fixed backbone, proteinmpnn, sequence design, de novo, graph neural network]
+metadata_sources:
+  - "https://pmc.ncbi.nlm.nih.gov/articles/9997061"
+  - "https://github.com/dauparas/ProteinMPNN"
+  - "Checkpoint header fields (num_edges = 48, noise_level = 0.2) read from the downloaded v_48_020.pt"
+comparison_group:
+  task: bio.protein_design
+  family: "ProteinMPNN checkpoints"
+  training_noise_A: 0.2
+  note: "Comparable with the soluble-weights record on the same backbone, temperature and seed: the two checkpoints differ in training set, not in architecture."
+scope:
+  systems: [protein backbones]
+  max_residues: 1000
+---
+id: proteinmpnn-soluble-v48-020
+name: "ProteinMPNN (soluble weights, 0.20 A backbone noise)"
+version: "1.0.1 weights soluble v_48_020"
+category: Protein design
+tasks: [bio.protein_design]
+description: >-
+  The same ProteinMPNN architecture trained only on soluble proteins, with membrane proteins
+  excluded from the training set. The authors provide it for designing sequences intended to be
+  soluble; it is registered separately so that its designs can be compared with the default
+  checkpoint on the same backbone.
+status: working
+status_detail: >-
+  Runs in the 'torchsci' environment on CPU with the published soluble checkpoint, fetched by
+  scripts/fetch_weights.sh. Shares the adapter, the environment and the PyTorch installation with
+  the default checkpoint; only the weights differ.
+paper:
+  title: "Robust deep learning based protein sequence design using ProteinMPNN"
+  authors: J. Dauparas, I. Anishchenko, N. Bennett, H. Bai, R. J. Ragotte, L. F. Milles, B. I. M. Wicky, et al.
+  institutions: "Institute for Protein Design, University of Washington; Howard Hughes Medical Institute"
+  venue: "Science 378(6615), 49-56"
+  year: 2022
+  doi: 10.1126/science.add2187
+  url: https://pmc.ncbi.nlm.nih.gov/articles/9997061
+code:
+  repo: https://github.com/dauparas/ProteinMPNN
+  package: null
+license:
+  spdx: MIT
+  source: "LICENSE at https://github.com/dauparas/ProteinMPNN (fetched to weights/proteinmpnn/LICENSE by scripts/fetch_weights.sh)"
+inputs: [PDB, "chain identifier", "fixed residue positions", "amino acids to omit"]
+outputs: ["designed sequences", "negative log-probability score per residue", "native sequence recovery", "amino-acid composition of the designs"]
+domain: [protein design, inverse folding, soluble protein engineering]
+elements: "The 20 standard amino acids"
+hardware: {minimum: "CPU, ~1 GB RAM", recommended: "CPU is sufficient", verified_here: "CPU; 3 sequences for a 20-residue backbone in ~1 s after load"}
+dependencies: {python: ">=3.11", key: [torch, numpy], isolated_env: torchsci}
+weights:
+  pretrained: true
+  bundled_with_package: false
+  source: "https://github.com/dauparas/ProteinMPNN/raw/main/soluble_model_weights/v_48_020.pt"
+  sha256: 7af52d090172c230c7f0e9d21e02203f6b3a38b16db58d3c7a3960e0a9a6e31a
+  training_data: "The same PDB training protocol as the default checkpoint with membrane proteins removed, per the authors' repository; 0.20 A backbone noise"
+benchmarks: []
+limitations:
+  - "The authors publish no separate benchmark for the soluble weights, so no accuracy figure is quoted here. The 52.4% recovery number belongs to the default checkpoint and is not claimed for this one."
+  - "'Soluble' describes the training set, not a verified property of the designs. It does not predict or guarantee solubility."
+  - "Everything that limits the default checkpoint applies here: the score is a likelihood, sampling is stochastic, the backbone bounds the result, and no side chains, ligands or non-canonical residues are modelled."
+  - "Not appropriate for membrane proteins, which were deliberately excluded from its training set."
+execution:
+  adapter: "adapters.bio_design:ProteinMPNNAdapter"
+  env: torchsci
+  tasks: [bio.protein_design]
+  config: {weight_set: soluble, weights: v_48_020}
+install: {command: "uv pip install torch numpy && bash scripts/fetch_weights.sh"}
+keywords: [protein design, inverse folding, soluble, proteinmpnn, sequence design, graph neural network]
+metadata_sources:
+  - "https://pmc.ncbi.nlm.nih.gov/articles/9997061"
+  - "https://github.com/dauparas/ProteinMPNN (soluble_model_weights)"
+  - "Checkpoint header fields read from the downloaded soluble/v_48_020.pt"
+comparison_group:
+  task: bio.protein_design
+  family: "ProteinMPNN checkpoints"
+  training_noise_A: 0.2
+  note: "Comparable with the default checkpoint on the same backbone, temperature and seed."
+scope:
+  systems: [soluble protein backbones]
+  max_residues: 1000
+---
+id: libroadrunner
+name: libRoadRunner
+version: 2.12.0
+category: Systems biology
+tasks: [bio.systems_simulation]
+description: >-
+  A high-performance SBML simulation engine: it compiles a kinetic model of a biochemical network
+  and integrates it with CVODE, then solves for the steady state. SciCore accepts an SBML document
+  you upload, or three built-in textbook models (the Michaelis-Menten enzyme mechanism,
+  Lotka-Volterra predator-prey, and the Elowitz-Leibler repressilator) written out as SBML, so the
+  examples take exactly the same code path as an upload.
+status: working
+status_detail: "Runs in the 'bio' environment on CPU; a 200-point time course of a small network takes milliseconds."
+paper:
+  title: "libRoadRunner: a high performance SBML simulation and analysis library"
+  authors: Endre T. Somogyi, Jean-Marie Bouteiller, James A. Glazier, Matthias Konig, J. Kyle Medley, Maciej H. Swat, Herbert M. Sauro
+  institutions: Indiana University; University of Southern California; Humboldt University of Berlin; University of Washington
+  venue: Bioinformatics 31(20), 3315-3321
+  year: 2015
+  doi: 10.1093/bioinformatics/btv363
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC4607739
+code:
+  repo: https://github.com/sys-bio/roadrunner
+  package: libroadrunner
+  web: http://libroadrunner.org
+license:
+  spdx: Apache-2.0
+  source: "LICENSE.txt shipped in the libroadrunner 2.12.0 wheel"
+inputs: ["SBML document", "built-in model name", "parameter overrides", "end time and output points"]
+outputs: ["species time courses", "final values", "steady state with its residual", "model species, reactions and parameters", "conserved moieties"]
+domain: [systems biology, enzyme kinetics, gene regulatory networks, population dynamics]
+hardware: {minimum: CPU, recommended: CPU, verified_here: "CPU; 3 built-in models, 100 output points each, in well under a second"}
+dependencies: {python: ">=3.11", key: [libroadrunner, numpy], isolated_env: bio}
+weights: {pretrained: false, bundled_with_package: false, note: "Numerical integration of a model you supply; no learned parameters."}
+benchmarks: []
+limitations:
+  - "Deterministic ODE integration only: no stochastic simulation, which is what matters at low molecule counts."
+  - "Concentrations and times are in whatever units the SBML model declares. Nothing here converts or checks them."
+  - "The built-in models are textbook formulations with illustrative parameters, not fits to any organism or dataset."
+  - "Spatial models, events, delays and algebraic rules may load but are not exercised or verified in this deployment."
+  - "A steady-state solve can fail legitimately (an oscillatory model has none); the output reports that rather than returning a number."
+execution:
+  adapter: "adapters.bio_systems:RoadRunnerAdapter"
+  env: bio
+  tasks: [bio.systems_simulation]
+install: {command: "uv pip install libroadrunner numpy"}
+keywords: [sbml, systems biology, kinetics, ode, cvode, steady state, repressilator, michaelis-menten, network]
+metadata_sources:
+  - "https://pmc.ncbi.nlm.nih.gov/articles/PMC4607739"
+  - "https://github.com/sys-bio/roadrunner"
+  - "Bundled LICENSE.txt in the libroadrunner 2.12.0 wheel"
+comparison_group: {task: bio.systems_simulation, family: "SBML ODE simulation"}
+scope:
+  systems: [SBML kinetic models]
+  problems: [michaelis_menten, lotka_volterra, repressilator, uploaded SBML]
+---
+id: scikit-image-segmentation
+name: "scikit-image (threshold and watershed segmentation)"
+version: 0.26.0
+category: Biological imaging
+tasks: [bio.cell_segmentation]
+description: >-
+  Classical segmentation of cells or nuclei: Gaussian smoothing, an Otsu threshold, removal of
+  small objects, and a distance-transform watershed to split touching objects, followed by
+  per-object measurement of area, eccentricity, solidity and mean intensity. It has no notion of
+  what a cell looks like, only of intensity and shape -- which is exactly why it is registered
+  under its own name and not alongside learned segmentation models.
+status: working
+status_detail: >-
+  Runs in the 'bio' environment on CPU. A 512x512 image segments in a second or two. The default
+  example image is generated locally; the scikit-image example datasets are downloaded on first use.
+paper:
+  title: "scikit-image: image processing in Python"
+  authors: Stefan van der Walt, Johannes L. Schonberger, Juan Nunez-Iglesias, Francois Boulogne, Joshua D. Warner, Neil Yager, Emmanuelle Gouillart, Tony Yu
+  institutions: "scikit-image contributors (multi-institution)"
+  venue: "PeerJ 2, e453"
+  year: 2014
+  doi: 10.7717/peerj.453
+  url: https://peerj.com/articles/453/
+code:
+  repo: https://github.com/scikit-image/scikit-image
+  package: scikit-image
+  web: https://scikit-image.org/
+license:
+  spdx: BSD-3-Clause
+  source: "LICENSE.txt shipped in the scikit-image 0.26.0 wheel"
+inputs: ["base64-encoded PNG or TIFF image", "built-in example image", "smoothing and minimum-area settings"]
+outputs: ["object count", "area, eccentricity, solidity and intensity per object", "area distribution statistics",
+          "the Otsu threshold used", "a PNG overlay of the segmentation"]
+domain: [microscopy image analysis, cell counting, nucleus segmentation, morphometry]
+hardware: {minimum: CPU, recommended: CPU, verified_here: "CPU; 512x512 human mitosis image, 316 objects, ~2 s"}
+dependencies: {python: ">=3.11", key: [scikit-image, numpy, scipy, imageio], isolated_env: bio}
+weights: {pretrained: false, bundled_with_package: false, note: "Classical image processing; no learned parameters and no trained segmentation model."}
+benchmarks: []
+limitations:
+  - "Not a learned segmentation model. Where Cellpose or StarDist would generalise across imaging modalities, this pipeline relies on a global intensity threshold and will fail on uneven illumination, low contrast or textured backgrounds."
+  - "The object count depends on the threshold, the smoothing and the minimum-area filter as much as on the image. A count without those settings is not interpretable."
+  - "Two-dimensional single-channel images only: a z-stack or a multi-channel image must have its plane or channel selected before upload."
+  - "Areas are in pixels. Without the image's physical scale they cannot be converted to microns."
+  - "Touching objects are split by a distance-transform watershed, which over-splits elongated objects and under-splits heavily overlapping ones."
+  - "Images up to 4 million pixels and 64 MB in this deployment."
+execution:
+  adapter: "adapters.bio_imaging:ScikitImageSegmentationAdapter"
+  env: bio
+  tasks: [bio.cell_segmentation]
+install: {command: "uv pip install scikit-image numpy scipy imageio pooch"}
+keywords: [segmentation, microscopy, cells, nuclei, imaging, watershed, otsu, cell counting, morphometry]
+metadata_sources:
+  - "https://peerj.com/articles/453/"
+  - "https://scikit-image.org/docs/stable/"
+  - "Bundled LICENSE.txt in the scikit-image 0.26.0 wheel"
+comparison_group: {task: bio.cell_segmentation, family: "classical threshold segmentation"}
+scope:
+  systems: [2-D microscopy images]
+  max_pixels: 4000000
+---
+id: scanpy
+name: Scanpy
+version: 1.11.5
+category: Transcriptomics and single-cell
+tasks: [bio.single_cell]
+description: >-
+  The standard single-cell RNA-seq analysis pipeline: quality filtering, normalisation to a fixed
+  count depth, log transformation, optional highly-variable gene selection, scaling, PCA, a
+  k-nearest-neighbour graph, Leiden community detection and Wilcoxon marker-gene ranking. SciCore
+  runs it on a count matrix you upload, or on a synthetic dataset generated locally.
+status: working
+status_detail: >-
+  Runs in the 'bio' environment on CPU. A 400-cell, 50-gene matrix completes in a few seconds; up
+  to 20,000 cells by 20,000 genes is accepted.
+paper:
+  title: "SCANPY: large-scale single-cell gene expression data analysis"
+  authors: F. Alexander Wolf, Philipp Angerer, Fabian J. Theis
+  institutions: Helmholtz Zentrum Munchen; Technical University of Munich
+  venue: "Genome Biology 19, 15"
+  year: 2018
+  doi: 10.1186/s13059-017-1382-0
+  url: https://genomebiology.biomedcentral.com/articles/10.1186/s13059-017-1382-0
+code:
+  repo: https://github.com/scverse/scanpy
+  package: scanpy
+  web: https://scanpy.readthedocs.io
+license:
+  spdx: BSD-3-Clause
+  source: "License classifier 'License :: OSI Approved :: BSD License' and bundled BSD 3-Clause LICENSE in the scanpy 1.11.5 wheel"
+inputs: ["count matrix as CSV (genes as rows, cells as columns)", "synthetic example dataset", "filtering, PCA, neighbourhood and resolution settings"]
+outputs: ["cells and genes kept after filtering", "variance explained per principal component", "cluster count and sizes",
+          "top marker genes per cluster with test statistics", "cluster label per cell"]
+domain: [single-cell transcriptomics, scRNA-seq, unsupervised clustering, marker discovery]
+hardware: {minimum: "CPU, ~2 GB RAM", recommended: "CPU; memory scales with cells x genes", verified_here: "CPU; 400 cells x 50 genes, 4 clusters recovered, ~5 s"}
+dependencies: {python: ">=3.11", key: [scanpy, anndata, numpy, scipy, leidenalg], isolated_env: bio}
+weights: {pretrained: false, bundled_with_package: false, note: "An unsupervised analysis pipeline, not a trained model: everything is computed from the matrix supplied."}
+benchmarks: []
+limitations:
+  - "The number of clusters is set by the resolution, the neighbourhood size and the preprocessing. It is a property of those choices, not of the data."
+  - "Clusters are unlabelled. Assigning cell types needs marker knowledge this task does not have."
+  - "Marker p-values come from a Wilcoxon test between clusters defined using the same data, so they are inflated by double dipping and are not calibrated significance."
+  - "No ambient-RNA correction, doublet detection, cell-cycle regression or batch integration. A real analysis needs those, and a multi-sample dataset analysed here will cluster by batch."
+  - "No deep generative model: scVI-style latent spaces and probabilistic denoising are not provided (scVI itself is catalogue-only in this deployment)."
+  - "The example dataset is Gaussian blobs generated locally. It exercises the pipeline and carries no biology."
+  - "Leiden clustering is seeded but remains an approximate optimisation; the seed is reported with every run."
+execution:
+  adapter: "adapters.bio_singlecell:ScanpyAdapter"
+  env: bio
+  tasks: [bio.single_cell]
+install: {command: "uv pip install scanpy igraph leidenalg numpy scipy"}
+keywords: [single cell, scrna-seq, transcriptomics, clustering, leiden, pca, marker genes, expression, scverse]
+metadata_sources:
+  - "https://genomebiology.biomedcentral.com/articles/10.1186/s13059-017-1382-0"
+  - "https://scanpy.readthedocs.io"
+  - "PyPI metadata and bundled LICENSE for scanpy 1.11.5"
+comparison_group: {task: bio.single_cell, family: "graph-based single-cell clustering"}
+scope:
+  systems: [single-cell count matrices]
+  max_cells: 20000
+  max_genes: 20000

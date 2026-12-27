@@ -4,11 +4,13 @@ import { api } from "./api.js";
 import { el, clear, timeAgo } from "./dom.js";
 import { chatView, renderSession } from "./chat.js";
 import { modelsView, tasksView, discoverView, jobsView, auditView } from "./registry.js";
+import { runView } from "./run.js";
 
 const VIEWS = [
   { id: "workspace", label: "Workspace", hint: "Describe a calculation in plain language" },
   { id: "discover", label: "Find a model", hint: "Free-text search over the verified registry" },
   { id: "models", label: "Model registry", hint: "Every model, what it does and its limitations" },
+  { id: "run", label: "Run a model", hint: "Fill in a task's inputs and execute, or compare models side by side" },
   { id: "tasks", label: "Tasks", hint: "The calculations this deployment supports" },
   { id: "jobs", label: "This session's runs", hint: "Execution records for the current session" },
   { id: "audit", label: "Audit report", hint: "What was verified, and against which reference" },
@@ -21,10 +23,12 @@ const app = {
   session: null,
   sessions: [],
   view: "workspace",
+  discipline: "",          // "" = all disciplines; otherwise chemistry | physics | biology
   useLlm: undefined,
   sending: false,
   go,
   refreshSessions,
+  setDiscipline,
 };
 
 const viewHost = document.getElementById("view");
@@ -33,6 +37,42 @@ const subEl = document.getElementById("view-sub");
 const actionsEl = document.getElementById("view-actions");
 
 /* ------------------------------------------------------------------ nav */
+
+const DISCIPLINE_LABELS = { chemistry: "Chemistry", physics: "Physics", biology: "Biology" };
+
+function buildDisciplineBar() {
+  const bar = clear(document.getElementById("discipline-bar"));
+  const entries = [{ id: "", label: "All disciplines", description: "Every task and model in the registry." }]
+    .concat((app.meta.disciplines || []).map((x) => ({
+      id: x.id, label: DISCIPLINE_LABELS[x.id] || x.id, description: x.description, stats: x.stats || {},
+    })));
+  for (const e of entries) {
+    const n = e.stats ? e.stats.models : null;
+    bar.append(el("button.pill", {
+      dataset: { discipline: e.id },
+      title: e.description || "",
+      "aria-current": app.discipline === e.id ? "true" : "false",
+      onclick: () => setDiscipline(e.id),
+    }, [e.label, n !== null && n !== undefined ? el("span.count", { text: String(n) }) : null].filter(Boolean)));
+  }
+}
+
+function markDisciplineBar() {
+  for (const b of document.querySelectorAll("#discipline-bar button")) {
+    b.setAttribute("aria-current", b.dataset.discipline === app.discipline ? "true" : "false");
+  }
+}
+
+async function setDiscipline(id) {
+  if (app.discipline === id) return;
+  app.discipline = id;
+  markDisciplineBar();
+  markNav();
+  // The workspace keeps the conversation, but its starting prompts are per-discipline, so
+  // re-render it when nothing has been asked yet.
+  if (app.view !== "workspace") await go(app.view);
+  else if (app.chat && !(app.session && (app.session.messages || []).length)) renderSession(app);
+}
 
 function buildNav() {
   const nav = clear(document.getElementById("nav"));
@@ -50,9 +90,12 @@ function markNav() {
   for (const b of document.querySelectorAll("#nav button")) {
     b.setAttribute("aria-current", b.dataset.view === app.view ? "true" : "false");
   }
+  const d = app.discipline;
+  const stats = (app.meta && app.meta.stats) || {};
+  const byDiscipline = (stats.by_discipline || {})[d];
   const counts = {
-    models: app.meta ? (app.meta.stats.models + app.meta.stats.tools) : null,
-    tasks: app.meta ? (app.meta.tasks || []).length : null,
+    models: app.meta ? (d ? (byDiscipline ? byDiscipline.models : 0) : stats.models + stats.tools) : null,
+    tasks: app.meta ? (app.meta.tasks || []).filter((t) => !d || t.discipline === d).length : null,
     jobs: app.session ? (app.session.runs || []).length : null,
   };
   for (const b of document.querySelectorAll("#nav button")) {
@@ -83,9 +126,10 @@ async function go(viewId, opts = {}) {
   const node = viewId === "models" ? modelsView(app)
     : viewId === "tasks" ? tasksView(app)
       : viewId === "discover" ? discoverView(app)
-        : viewId === "jobs" ? jobsView(app)
-          : viewId === "audit" ? await auditView(app)
-            : el("div.pad", { text: "Unknown view." });
+        : viewId === "run" ? await runView(app)
+          : viewId === "jobs" ? jobsView(app)
+            : viewId === "audit" ? await auditView(app)
+              : el("div.pad", { text: "Unknown view." });
   viewHost.append(node);
   if (viewId === "models" && opts.task) {
     const sel = viewHost.querySelectorAll("select")[0];
@@ -181,12 +225,13 @@ async function boot() {
     [app.meta, app.health] = await Promise.all([api.meta(), api.health()]);
   } catch (e) {
     document.getElementById("view").append(el("div.pad", {}, [
-      el("div.notice.bad", {}, [el("b", { text: "The ChemistryAI server is not responding. " }), e.message]),
+      el("div.notice.bad", {}, [el("b", { text: "The SciCore server is not responding. " }), e.message]),
       el("p.hint", { text: "Start it with: .venv/bin/uvicorn chemistryai.api:app --port 8000" }),
     ]));
     return;
   }
   buildNav();
+  buildDisciplineBar();
   renderStatus();
 
   try {
