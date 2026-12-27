@@ -806,7 +806,7 @@ _t(Task(
     description=("Integrate a kinetic model of a biochemical network given as SBML, or one of the built-in classical "
                  "models, and return the species time courses and the steady state where one exists."),
     input_schema={
-        "sbml": {"type": "text", "required": False, "description": "The model as an SBML document. Omit to use 'model'."},
+        "sbml": {"type": "text", "required": False, "description": "The model as an SBML document. Leave empty to pick one of the built-in models below."},
         "model": {"type": "enum", "required": False, "enum": ["michaelis_menten", "lotka_volterra", "repressilator"],
                   "description": "A built-in model, used when no SBML is supplied (default michaelis_menten)"},
         "t_end": {"type": "number", "required": False, "param": True, "description": "End time in the model's time units (default 50)"},
@@ -838,16 +838,18 @@ _t(Task(
                  "and intensity per object."),
     input_schema={
         "image_base64": {"type": "image", "required": False,
-                         "description": "The image, base64-encoded (PNG or TIFF). Omit to use 'example_image'."},
-        "example_image": {"type": "enum", "required": False, "enum": ["human_mitosis", "cells3d_nuclei", "coins"],
-                          "description": "A bundled example image from scikit-image, used when none is uploaded"},
+                         "description": "Your microscopy image (PNG or TIFF). Leave empty to try the built-in example below."},
+        "example_image": {"type": "enum", "required": False,
+                          "enum": ["synthetic_nuclei", "human_mitosis", "cells3d_nuclei", "coins"],
+                          "description": ("An example to try when you have no image of your own (the default is synthetic_nuclei, "
+                                          "generated on the server). The others are scikit-image sample images fetched on first use.")},
         "method": {"type": "enum", "required": False, "enum": ["otsu_watershed", "otsu"], "param": True,
                    "description": "otsu_watershed splits touching objects with a distance-transform watershed (default)"},
         "min_area_px": {"type": "integer", "required": False, "param": True, "description": "Discard objects smaller than this, in pixels (default 25)"},
         "gaussian_sigma": {"type": "number", "required": False, "param": True, "description": "Gaussian smoothing before thresholding, in pixels (default 1.0)"},
     },
     output_description=("Number of objects, their area, eccentricity and mean-intensity distributions, the per-object "
-                        "measurement table, the threshold used, and a PNG overlay of the segmentation as base64."),
+                        "measurement table, the threshold used, and an overlay image of the segmentation."),
     comparable=(
         ComparableField("n_objects.value", "Objects detected", "count", requires_same=("image_hash",)),
         ComparableField("mean_area_px.value", "Mean object area", "px^2", requires_same=("image_hash",)),
@@ -867,7 +869,7 @@ _t(Task(
                  "highly-variable gene selection, PCA, neighbourhood graph, Leiden clustering and marker genes."),
     input_schema={
         "counts_csv": {"type": "text", "required": False,
-                       "description": "Count matrix as CSV with genes as rows and cells as columns (first column gene names, header cell names). Omit to use 'example_dataset'."},
+                       "description": "Count matrix as CSV with genes as rows and cells as columns (first column gene names, header cell names). Leave empty to try the built-in example dataset."},
         "example_dataset": {"type": "enum", "required": False, "enum": ["blobs"],
                             "description": "A synthetic dataset generated locally, used when no matrix is uploaded"},
         "min_genes": {"type": "integer", "required": False, "param": True, "description": "Drop cells with fewer detected genes (default 1)"},

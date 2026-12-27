@@ -1,5 +1,14 @@
 // The only place that talks to the backend.
 
+/* An HTTP error that keeps the server's body, so a form can show which field is wrong. */
+export class ApiError extends Error {
+  constructor(message, status, body) {
+    super(message);
+    this.status = status;
+    this.body = body;
+  }
+}
+
 async function req(path, opts = {}) {
   let res;
   try {
@@ -12,7 +21,7 @@ async function req(path, opts = {}) {
   try { body = text ? JSON.parse(text) : null; } catch { /* non-JSON error page */ }
   if (!res.ok) {
     const detail = (body && (body.detail || body.message)) || text.slice(0, 300) || res.statusText;
-    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    throw new ApiError(typeof detail === "string" ? detail : JSON.stringify(detail), res.status, body);
   }
   return body;
 }
@@ -49,6 +58,10 @@ export const api = {
     fd.append("text", text);
     return req(`/api/sessions/${encodeURIComponent(sessionId)}/paste`, { method: "POST", body: fd });
   },
+  readiness: () => req("/api/readiness"),
+  preflight: (payload) => json("/api/preflight", payload),
+  submitJob: (payload) => json("/api/jobs", payload),
+  job: (id) => req(`/api/jobs/${encodeURIComponent(id)}`),
   run: (payload) => json("/api/run", payload),
   compare: (payload) => json("/api/compare", payload),
 };

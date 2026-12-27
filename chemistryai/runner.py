@@ -8,19 +8,25 @@ from __future__ import annotations
 
 import json
 import os
+import resource
 import subprocess
 import threading
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Protocol
 
+from .provision import mark_warm, weights_state, worker_cache_env
 from .registry import Model, get_registry
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENVS = os.path.join(ROOT, "envs")
 WORKER = os.path.join(ROOT, "adapters", "worker.py")
 DEFAULT_TIMEOUT = float(os.environ.get("CHEMISTRYAI_TIMEOUT", "600"))
+# Optional ceiling on each worker's address space, in GiB. Off by default because the right value
+# depends on the host (PyTorch reserves a lot of virtual memory); an operator who shares one
+# machine between researchers sets it so one run cannot take the machine down.
+MAX_MEMORY_GB = float(os.environ.get("CHEMISTRYAI_MAX_MEMORY_GB", "0") or 0)
 
 
 class ExecutionError(Exception):
@@ -77,8 +83,11 @@ class Worker:
             [env_python(self.env), WORKER],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
             text=True, bufsize=1, cwd=ROOT,
-            env={**os.environ, "CHEMISTRYAI_ROOT": ROOT, "PYTHONPATH": ROOT, "TQDM_DISABLE": "1"},
+            env={**os.environ, **worker_cache_env(), "CHEMISTRYAI_ROOT": ROOT, "PYTHONPATH": ROOT, "TQDM_DISABLE": "1"},
         )
+        if MAX_MEMORY_GB > 0:
+            cap = int(MAX_MEMORY_GB * 1024 ** 3)
+            resource.prlimit(self.proc.pid, resource.RLIMIT_AS, (cap, cap))
         hello = self.proc.stdout.readline()
         if not hello:
             raise ExecutionError(f"worker for environment '{self.env}' failed to start; see {self.log_path}", "worker_start_failed")
@@ -127,7 +136,29 @@ class Worker:
         self.proc = None
 
 
+class ComputeBackend(Protocol):
+    """What the rest of the application needs from wherever models actually run.
+
+    The API, the job manager, comparison and the chat agent only ever call these four methods, so
+    a backend that submits to a university cluster's scheduler instead of a local worker can be
+    added by implementing them and registering it in BACKENDS. Nothing above this line knows
+    whether a run executed in a local virtualenv or on a remote node.
+    """
+
+    name: str
+
+    def check(self, model: Model, task: str) -> None: ...
+    def run(self, model_id: str, task: str, inputs: dict, params: dict | None = None,
+            timeout: float = DEFAULT_TIMEOUT) -> RunResult: ...
+    def available_envs(self) -> dict[str, bool]: ...
+    def shutdown(self) -> None: ...
+
+
 class Runner:
+    """The local backend: one persistent worker process per isolated virtualenv on this machine."""
+
+    name = "local"
+
     def __init__(self, registry=None):
         self.registry = registry or get_registry()
         self.workers: dict[str, Worker] = {}
@@ -153,6 +184,9 @@ class Runner:
             raise ExecutionError(f"'{model.name}' does not execute task '{task}' in this deployment", "unsupported_task")
         if not env_available(ex.get("env", "")):
             raise ExecutionError(f"environment '{ex.get('env')}' for '{model.name}' is not installed; run scripts/setup_envs.sh", "env_missing")
+        state, detail = weights_state(model)
+        if state == "missing":
+            raise ExecutionError(f"weights for '{model.name}' are missing: {detail}", "weights_missing")
 
     def run(self, model_id: str, task: str, inputs: dict, params: dict | None = None,
             timeout: float = DEFAULT_TIMEOUT) -> RunResult:
@@ -177,6 +211,8 @@ class Runner:
         except Exception as e:  # noqa: BLE001
             return RunResult(ok=False, error={"kind": "internal_error", "message": f"{type(e).__name__}: {e}"}, **base)
 
+        if resp.get("ok"):
+            mark_warm(model.id)
         return RunResult(ok=bool(resp.get("ok")), outputs=resp.get("outputs"), error=resp.get("error"),
                          warnings=resp.get("warnings", []), versions=resp.get("versions", {}),
                          timing=resp.get("timing", {}), **base)
@@ -186,11 +222,18 @@ class Runner:
             w.kill()
 
 
-_runner: Runner | None = None
+BACKENDS: dict[str, type] = {"local": Runner}
+
+_runner: ComputeBackend | None = None
 
 
-def get_runner() -> Runner:
+def get_runner() -> ComputeBackend:
+    """The active compute backend (CHEMISTRYAI_BACKEND, default 'local')."""
     global _runner
     if _runner is None:
-        _runner = Runner()
+        name = os.environ.get("CHEMISTRYAI_BACKEND", "local")
+        if name not in BACKENDS:
+            raise RuntimeError(f"unknown compute backend '{name}'. Implemented: {', '.join(BACKENDS)}. "
+                               "See 'Compute backends' in docs/ARCHITECTURE.md for the contract a new one must meet.")
+        _runner = BACKENDS[name]()
     return _runner

@@ -179,7 +179,8 @@ def sniff_upload_format(name: str, text: str) -> str:
         return "cif"
     if low_name.endswith((".xyz", ".extxyz")):
         return "xyz"
-    if low_name.endswith((".pdb", ".ent")) or low.startswith(("atom", "hetatm", "header", "cryst1")):
+    if (low_name.endswith((".pdb", ".ent")) or low.startswith(("atom", "hetatm", "header", "cryst1"))
+            or re.search(r"^(ATOM  |HETATM)", head, re.M)):   # REMARK/TITLE/MODEL-first files are PDB too
         return "pdb"
     if low_name.endswith((".vasp", ".poscar")) or "poscar" in low_name or low_name == "contcar":
         return "poscar"

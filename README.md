@@ -62,6 +62,12 @@ It is built on a rule most AI demos skip: a result is only shown if a model actu
 
 The conversational workspace also handles multi-step work. For example, it can remove a linker from a MOF and then compute the pore descriptors of the resulting structure. It reports each step, including the one that failed.
 
+## What a researcher does
+
+Open the website, pick a discipline, and either describe the goal ("which residues contact each other in my protein?") or choose a task. The page lists the models that do it, says in plain language what each needs and what to keep in mind, and shows whether it is ready on this server. Paste or upload your file; the page tells you what it recognised ("PDB structure, 80 atoms, chain A") or what is wrong, before anything runs. Press **Run**. You see the job queued, then running, then finished, and you can download the results (`summary.txt`, CSV tables, the structure as CIF or PDB, images, FASTA) or come back to them for two weeks. Tick several models to run them side by side and compare. A model that cannot run on the server has no Run button; the page says why and which model can do the job instead.
+
+Nothing is installed on the researcher's machine. The administrator prepares the server once with `scripts/provision.py`.
+
 ## Quick start
 
 Requirements: macOS or Linux, Python 3.11 or newer, and [uv](https://docs.astral.sh/uv/).
@@ -71,6 +77,7 @@ git clone https://github.com/Jackahnaf/chemistryai.git
 cd chemistryai
 bash scripts/setup_envs.sh          # builds one isolated environment per model family (takes a while)
 bash scripts/fetch_weights.sh       # fetches the checkpoints that are not bundled, each sha256-pinned
+.venv/bin/python scripts/provision.py --warm   # report readiness; do first-use weight downloads now, not on a researcher's first run
 export ANTHROPIC_API_KEY=...        # optional; see Configuration
 .venv/bin/uvicorn chemistryai.api:app --port 8000
 ```
@@ -94,6 +101,11 @@ Open http://localhost:8000, pick a discipline, and try the examples in `examples
 | `CHEMISTRYAI_LLM_EFFORT` | `medium` | Reasoning effort for those calls. |
 | `CHEMISTRYAI_SESSIONS` | `var/sessions` | Where chat sessions and uploads are stored. |
 | `CHEMISTRYAI_TIMEOUT` | `600` | Seconds before a model call is stopped and its worker restarted. |
+| `CHEMISTRYAI_MAX_JOBS` / `CHEMISTRYAI_MAX_QUEUE` | `4` / `32` | Jobs that run at once, and jobs allowed to wait before the server answers "busy". |
+| `CHEMISTRYAI_MAX_MEMORY_GB` | unset | Optional address-space ceiling per model worker, for servers shared between researchers. |
+| `CHEMISTRYAI_CACHE` | `var/cache` | Where model libraries keep weights they download on first use. Mount it as a volume to survive redeploys. |
+| `CHEMISTRYAI_JOBS` / `CHEMISTRYAI_JOB_TTL_DAYS` | `var/jobs` / `14` | Where job results and their files are kept, and for how long. |
+| `CHEMISTRYAI_BACKEND` | `local` | Compute backend. Only `local` exists; see `docs/ARCHITECTURE.md` for the contract a cluster backend would meet. |
 | `CHEMISTRYAI_PINNED` | `1` on Linux, `0` on macOS | Install exact package versions from `envs/specs/`. |
 
 ## Architecture
@@ -132,7 +144,7 @@ SciCore is built for exploration and screening, not for replacing measurement, s
 ## Development
 
 ```bash
-.venv/bin/pytest tests                              # 289 tests
+.venv/bin/pytest tests                              # 319 tests
 .venv/bin/python scripts/verify_integrations.py     # 60 integration checks
 .venv/bin/python scripts/audit_models.py            # full chemistry audit (several minutes)
 ```

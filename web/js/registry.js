@@ -249,6 +249,9 @@ export function modelsView(app) {
         el("div.card-body", {}, [
           el("div.desc", { text: p.why || "" }),
           el("dl", {}, [el("dt", { text: "Would do" }), el("dd", { text: (p.tasks || []).join(", ") || "—" })]),
+          (p.alternatives || []).length ? el("div.rowgap", { style: "margin-top:8px" }, [el("span.hint", { text: "You can run instead:" })].concat(
+            p.alternatives.map((a) => el("button.btn.small", { text: a.name, title: a.task_name,
+              onclick: () => { app.runPreset = { task: a.task, model: a.id }; app.go("run"); } })))) : null,
           el("div.rowgap", { style: "margin-top:8px" }, [
             (p.paper || {}).url ? el("a.tag", { href: p.paper.url, target: "_blank", rel: "noopener", text: "paper" }) : null,
             (p.code || {}).repo ? el("a.tag", { href: p.code.repo, target: "_blank", rel: "noopener", text: "code" }) : null,
@@ -330,7 +333,9 @@ export function discoverView(app) {
     clear(out).append(el("span.spin"));
     try {
       const res = await api.query(input.value, { limit: 8, onlyRunnable: onlyRunnable.checked, useLlm: app.useLlm });
-      clear(out).append(queryResult(app, res));
+      clear(out).append(queryResult(app, res, {
+        onUse: (r) => { app.runPreset = { task: r.task, model: r.model_id }; app.go("run"); },
+      }));
     } catch (e) {
       clear(out).append(el("div.notice.bad", { text: e.message }));
     }
@@ -349,7 +354,7 @@ export function discoverView(app) {
   return root;
 }
 
-function queryResult(app, res) {
+export function queryResult(app, res, { onUse = null } = {}) {
   const bits = [];
   const concepts = (res.intent && res.intent.concepts) || [];
   bits.push(el("div.rowgap", {}, [
@@ -378,10 +383,12 @@ function queryResult(app, res) {
         el("span.tag", { text: r.role_description || r.role }),
         el("span.spacer", { style: "flex:1" }),
         r.runnable_here ? el("span.tag.ok", { text: "runs here" }) : el("span.tag.warn", { text: "not runnable here" }),
-      ]),
+        r.runnable_here && onUse ? el("button.btn.primary.small", { text: "Run this", onclick: () => onUse(r) }) : null,
+      ].filter(Boolean)),
       el("div.card-body", {}, [
         el("div.small", { text: r.accomplishes || "" }),
         el("div.hint", { style: "margin-top:6px", text: `For: ${r.task_name}. Needs: ${(r.inputs_required || []).join(", ") || "—"}. Returns: ${(r.outputs || []).join(", ") || r.output_description || "—"}.` }),
+        !r.runnable_here ? runInstead(res, r, onUse) : null,
         (r.why || []).length ? disclosure("Why this was selected", () => el("ul.plain.small", {}, r.why.map((w) => el("li", { text: w })))) : null,
         (r.caveats || []).length ? el("div.notice.warn", { style: "margin-top:8px" }, [el("ul", {}, r.caveats.map((c) => el("li", { text: c })))]) : null,
         (r.limitations || []).length ? disclosure(`Limitations (${r.limitations.length})`, () => el("ul.plain.small", {}, r.limitations.map((l) => el("li", { text: l })))) : null,
@@ -395,6 +402,14 @@ function queryResult(app, res) {
     bits.push(el("div.notice.info", { text: `Directly comparable on this task right now: ${res.comparable_now.join(", ")}.` }));
   }
   return el("div.stack", {}, bits);
+}
+
+// A model that cannot run here is never offered a Run button; say what can do the same job.
+function runInstead(res, r, onUse) {
+  const alts = (res.recommendations || []).filter((x) => x.runnable_here && x.task === r.task && x.model_id !== r.model_id);
+  if (!alts.length) return el("div.notice.warn", { style: "margin-top:8px", text: "This model cannot run on this server, and no executable model here does the same job." });
+  return el("div.rowgap", { style: "margin-top:8px" }, [el("span.hint", { text: "Cannot run here. These can, for the same task:" })].concat(
+    alts.map((a) => (onUse ? el("button.btn.small", { text: a.name, onclick: () => onUse(a) }) : el("span.tag", { text: a.name })))));
 }
 
 /* ------------------------------------------------------------------ jobs view */

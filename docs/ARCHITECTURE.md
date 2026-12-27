@@ -47,11 +47,62 @@ arrive without a schema change.
    becomes part of comparability. This is what stops a Poisson solution on one mesh being compared
    with one on another, or two design scores sampled at different temperatures.
 
+## From a researcher's click to a result
+
+The website is the only interface a researcher uses; everything below it is the server's job.
+
+1. **Discover and select.** `/api/query` reads a scientific objective and recommends models from the
+   registry; `/api/tasks/{id}` returns the task's input contract, the models that execute it, each
+   one's readiness (`chemistryai/provision.py`) and a reference runtime from the integration report.
+2. **Configure.** The form is generated from the task's `input_schema`. `/api/preflight` runs the same
+   checks as a submission (`chemistryai/inputs.py`): required fields, types, allowed values, size
+   limits, and "this is a PDB file, not a SMILES string". It reports every wrong field at once and says
+   what each pasted file was recognised as.
+3. **Execute.** `POST /api/jobs` validates and normalises the inputs, then queues the run
+   (`chemistryai/jobs.py`). A run is one model; several models make a comparison job. The queue is
+   bounded (`CHEMISTRYAI_MAX_JOBS` running, `CHEMISTRYAI_MAX_QUEUE` waiting) and answers 429 when full.
+   Status is `queued`, `running`, `succeeded` or `failed` with real timestamps; no percentage is shown
+   because the models do not report one.
+4. **Results.** The job record, the full run and its files are kept under `var/jobs/<id>/` for
+   `CHEMISTRYAI_JOB_TTL_DAYS` (14) and survive a restart; a job a restart interrupted is reported as
+   such. `chemistryai/outputs.py` writes only what the run produced: `result.json`, a plain-text
+   `summary.txt`, a CSV for every table or series, the structure as CIF/XYZ/PDB, images as PNG/SVG,
+   designed sequences as FASTA. Only files a job listed can be downloaded.
+5. **Failures.** `chemistryai/guidance.py` rewrites runner errors for a researcher (their input, their
+   settings, or the server) and names executable alternatives; the exact runner message stays under
+   `error.technical`. Installation steps appear only as `for_administrator`.
+
+## Environments, weights and the administrator
+
+Each model family has an isolated virtualenv (`envs/`). Weights come from three places: inside the
+model's package, a pinned file fetched once into `weights/` (declared as `weights.local_path` in the
+record), or the model library's own first-use download, which is redirected into one server-controlled
+cache (`CHEMISTRYAI_CACHE`, default `var/cache`) so it survives a redeploy and is never repeated.
+Workers stay warm, so weights load once per server process. `scripts/provision.py` reports what is
+ready and, with `--envs --weights --warm`, builds environments, fetches weights and performs the
+first-use downloads ahead of the first researcher. The runner refuses early, with a reason, when a
+declared weight file is missing.
+
+## Compute backends
+
+Everything above talks to `get_runner()`, which returns a `ComputeBackend` (`chemistryai/runner.py`):
+`check`, `run`, `available_envs`, `shutdown`. `Runner`, the local one-worker-per-environment backend,
+is the only implementation; `CHEMISTRYAI_BACKEND` selects among `BACKENDS`. A backend that submits to a
+university cluster's scheduler would implement the same four methods and return the same `RunResult`;
+no API, job, comparison or frontend code would change. It is not implemented, deliberately.
+
+## Resource limits
+
+A per-run timeout (`CHEMISTRYAI_TIMEOUT`, default 600 s) kills a runaway worker; an optional per-worker
+memory ceiling (`CHEMISTRYAI_MAX_MEMORY_GB`, off by default because the right value depends on the
+host); size limits per input field and per submission; a bounded queue; and server-chosen file names
+for every download.
+
 ## Error taxonomy
 
 Adapters raise `InputError` (kind `invalid_input`) for anything the user can fix and
 `AdapterError` for everything else. The runner adds `not_executable`, `unsupported_task`,
-`env_missing`, `timeout`, `worker_crashed` and `internal_error`. The API returns HTTP 422 with
+`env_missing`, `weights_missing`, `timeout`, `resource_limit`, `worker_crashed` and `internal_error`. The API returns HTTP 422 with
 the full record for a failed run rather than a 500, so the UI can show the real reason.
 
 ## Adding scale

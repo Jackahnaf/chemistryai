@@ -12,8 +12,12 @@ from pydantic import BaseModel, Field
 
 from . import __version__
 from .agent import add_upload, get_store, handle_message
+from . import inputs as inputs_mod
+from . import provision
 from .comparison import compare, run_and_compare
 from .discovery import get_ontology, recommend
+from .guidance import parked_alternatives
+from .jobs import JobRejected, get_jobs
 from .llm import llm_status
 from .registry import PENDING_STATUS, STATUSES, get_registry
 from .runner import get_runner
@@ -35,6 +39,19 @@ class RunRequest(BaseModel):
 
 class CompareRequest(BaseModel):
     model_ids: list[str]
+    task: str
+    inputs: dict = Field(default_factory=dict)
+    params: dict = Field(default_factory=dict)
+
+
+class JobRequest(BaseModel):
+    task: str
+    model_ids: list[str]
+    inputs: dict = Field(default_factory=dict)
+    params: dict = Field(default_factory=dict)
+
+
+class PreflightRequest(BaseModel):
     task: str
     inputs: dict = Field(default_factory=dict)
     params: dict = Field(default_factory=dict)
@@ -80,7 +97,8 @@ def meta():
         "pending_models": [{"id": p["id"], "name": p["name"], "tasks": p.get("tasks", []),
                             "why": p.get("status_detail", ""), "paper": p.get("paper", {}),
                             "code": p.get("code", {}), "category": p.get("category", ""),
-                            "discipline": _pending_discipline(p)} for p in reg.pending],
+                            "discipline": _pending_discipline(p),
+                            "alternatives": parked_alternatives(p)} for p in reg.pending],
         "categories": CATEGORIES,
         "tasks": [{"id": t.id, "name": t.name, "category": t.category, "discipline": t.discipline,
                    "description": t.description,
@@ -126,7 +144,7 @@ def _summary(m):
             "n_benchmarks": len(m.benchmarks), "pretrained": m.weights.get("pretrained"),
             "status_detail": m.status_detail, "limitations": m.limitations, "is_tool": m.is_tool,
             "scope": m.raw.get("scope") or {}, "audit": m.audit,
-            "environment": m.execution.get("env"),
+            "environment": m.execution.get("env"), "readiness": provision.readiness(m),
             "task_names": [TASKS[t].name for t in m.tasks if t in TASKS],
             "output_description": [TASKS[t].output_description for t in m.tasks if t in TASKS][:1]}
 
@@ -233,6 +251,51 @@ def run(req: RunRequest):
     return JSONResponse(res.to_dict(), status_code=200 if res.ok else 422)
 
 
+@app.get("/api/readiness")
+def readiness():
+    """Which models this server can run right now, and what an administrator would do for the rest."""
+    return provision.report()
+
+
+@app.post("/api/preflight")
+def preflight(req: PreflightRequest):
+    """Check a form before submitting it: every wrong field at once, and what each file was recognised as."""
+    if req.task not in TASKS:
+        raise HTTPException(400, f"unknown task '{req.task}'")
+    detected = {k: info for k, v in {**req.inputs, **req.params}.items()
+                if isinstance(v, str) and v.strip() and (info := inputs_mod.detect(k, v))}
+    try:
+        inputs_mod.prepare(req.task, req.inputs, req.params)
+    except inputs_mod.InputProblem as e:
+        return {"ok": False, "fields": e.fields, "detected": detected}
+    return {"ok": True, "fields": {}, "detected": detected}
+
+
+@app.post("/api/jobs", status_code=202)
+def submit_job(req: JobRequest):
+    """Queue a run (one model) or a comparison (several). Poll GET /api/jobs/{id} for the outcome."""
+    try:
+        return get_jobs().submit(req.task, req.model_ids, req.inputs, req.params)
+    except JobRejected as e:
+        return JSONResponse(e.detail, status_code=e.status)
+
+
+@app.get("/api/jobs/{job_id}")
+def job_status(job_id: str):
+    v = get_jobs().view(job_id)
+    if v is None:
+        raise HTTPException(404, "No such job. Results are kept for a limited time.")
+    return v
+
+
+@app.get("/api/jobs/{job_id}/files/{name}")
+def job_file(job_id: str, name: str):
+    path = get_jobs().file_path(job_id, name)
+    if path is None:
+        raise HTTPException(404, "No such file for this job.")
+    return FileResponse(path, filename=name)
+
+
 @app.post("/api/compare")
 def compare_models(req: CompareRequest):
     if req.task not in TASKS:
@@ -259,10 +322,13 @@ def task_detail(task_id: str):
     return {"id": t.id, "name": t.name, "category": t.category, "discipline": t.discipline,
             "description": t.description,
             "input_schema": t.input_schema, "output_description": t.output_description,
+            "provide_one_of": inputs_mod.provide_one_of(t.id),
             "comparable_fields": [c.__dict__ for c in t.comparable],
             "comparison_caveat": t.comparison_caveat,
             "models": [_summary(m) for m in reg.for_task(task_id)],
-            "executable": [m.id for m in reg.executable_for_task(task_id)]}
+            "executable": [m.id for m in reg.executable_for_task(task_id)],
+            "reference_runtime": {m.id: rt for m in reg.executable_for_task(task_id)
+                                  if (rt := provision.reference_runtimes().get((m.id, task_id)))}}
 
 
 @app.get("/api/examples")
