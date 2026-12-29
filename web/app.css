@@ -529,3 +529,12 @@ ul.none { list-style: none; padding: 0; margin: 0; }
   opacity: 0.7;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- workflows: the step list, its connections and its results ---- */
+.notice.ok { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); }
+.grid2 { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+@media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+div.field { display: grid; gap: 4px; font-size: 12px; color: var(--ink-3); }
+.small.warn, .warn { color: var(--warn); }
+.wf-step { border-left: 2px solid var(--line); padding-left: 10px; margin: 10px 0; }
+.wf-step .notice { padding: 7px 10px; }

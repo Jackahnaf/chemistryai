@@ -12,8 +12,10 @@ from pydantic import BaseModel, Field
 
 from . import __version__
 from .agent import add_upload, get_store, handle_message
+from . import dataflow
 from . import inputs as inputs_mod
 from . import provision
+from . import workflows as wf_mod
 from .comparison import compare, run_and_compare
 from .discovery import get_ontology, recommend
 from .guidance import parked_alternatives
@@ -296,6 +298,108 @@ def job_file(job_id: str, name: str):
     return FileResponse(path, filename=name)
 
 
+# ----------------------------------------------------------------- workflows
+class WorkflowRunRequest(BaseModel):
+    workflow: dict | None = None
+    workflow_id: str | None = None
+    overrides: dict = Field(default_factory=dict)
+
+
+class WorkflowSaveRequest(BaseModel):
+    workflow: dict
+
+
+def _workflow_from(req: WorkflowRunRequest | WorkflowSaveRequest):
+    doc = getattr(req, "workflow", None)
+    if doc:
+        try:
+            return wf_mod.parse(doc, source="inline")
+        except wf_mod.WorkflowError as e:
+            raise HTTPException(400, str(e)) from None
+    wid = getattr(req, "workflow_id", None)
+    if not wid:
+        raise HTTPException(400, "give either a 'workflow' definition or a 'workflow_id'")
+    try:
+        return wf_mod.get_store().get(wid)
+    except KeyError:
+        raise HTTPException(404, f"unknown workflow '{wid}'") from None
+
+
+@app.get("/api/workflows")
+def list_workflows():
+    """The workflows this deployment ships with, and the ones saved here, each already validated."""
+    store = wf_mod.get_store()
+    out = []
+    for w in store.all():
+        report = wf_mod.validate(w)
+        out.append({**w.to_dict(), "runnable": report["ok"],
+                    "problems": report["general"] + [p for s in report["steps"] for p in s["problems"]],
+                    "order": report["order"]})
+    return {"count": len(out), "workflows": out}
+
+
+@app.get("/api/workflows/compatibility")
+def workflow_compatibility(task: str | None = None, after: str | None = None):
+    """Which outputs can feed which inputs, and why a connection is refused when it is.
+
+    `after=<task id>` answers the question the builder asks: what can come next?
+    """
+    if after and after not in TASKS:
+        raise HTTPException(404, f"unknown task '{after}'")
+    if task and task not in TASKS:
+        raise HTTPException(404, f"unknown task '{task}'")
+    if after:
+        return {"after": after, "next": dataflow.next_steps(after)}
+    g = dataflow.graph()
+    if task:
+        return {"kinds": g["kinds"], "converters": g["converters"], "refusals": g["refusals"],
+                "tasks": {task: g["tasks"][task]}}
+    return g
+
+
+@app.post("/api/workflows/validate")
+def validate_workflow(req: WorkflowSaveRequest):
+    """Check a definition without running it: every problem at once, and every hand-over it allows."""
+    return wf_mod.validate(_workflow_from(req))
+
+
+@app.post("/api/workflows", status_code=201)
+def save_workflow(req: WorkflowSaveRequest):
+    wf = _workflow_from(req)
+    report = wf_mod.validate(wf)
+    try:
+        wf_mod.get_store().save(wf)
+    except wf_mod.WorkflowError as e:
+        raise HTTPException(409, str(e)) from None
+    return {**wf.to_dict(), "runnable": report["ok"], "validation": report}
+
+
+@app.delete("/api/workflows/{workflow_id}")
+def delete_workflow(workflow_id: str):
+    if not wf_mod.get_store().delete(workflow_id):
+        raise HTTPException(404, f"no saved workflow '{workflow_id}'")
+    return {"deleted": workflow_id}
+
+
+@app.post("/api/workflows/run", status_code=202)
+def run_workflow(req: WorkflowRunRequest):
+    """Queue a workflow. Poll GET /api/jobs/{id} for per-step and overall status."""
+    wf = _workflow_from(req)
+    try:
+        return get_jobs().submit_workflow(wf, req.overrides)
+    except JobRejected as e:
+        return JSONResponse(e.detail, status_code=e.status)
+
+
+@app.post("/api/jobs/{job_id}/rerun", status_code=202)
+def rerun_workflow(job_id: str, req: WorkflowRunRequest | None = None):
+    """Run a workflow job again, keeping the steps that already succeeded and are unchanged."""
+    try:
+        return get_jobs().rerun_workflow(job_id, (req.overrides if req else None))
+    except JobRejected as e:
+        return JSONResponse(e.detail, status_code=e.status)
+
+
 @app.post("/api/compare")
 def compare_models(req: CompareRequest):
     if req.task not in TASKS:
@@ -323,6 +427,8 @@ def task_detail(task_id: str):
             "description": t.description,
             "input_schema": t.input_schema, "output_description": t.output_description,
             "provide_one_of": inputs_mod.provide_one_of(t.id),
+            "publishes": [p.to_dict() for p in dataflow.ports_for(task_id)],
+            "accepts_from_other_steps": [s.to_dict() for s in dataflow.sinks(task_id)],
             "comparable_fields": [c.__dict__ for c in t.comparable],
             "comparison_caveat": t.comparison_caveat,
             "models": [_summary(m) for m in reg.for_task(task_id)],

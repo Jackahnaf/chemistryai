@@ -171,6 +171,26 @@ class ScikitFEMAdapter(Adapter):
             raise InputError("the uploaded mesh has fewer than three vertices")
         return MeshTri(p, t)
 
+    @staticmethod
+    def _dump_mesh(mesh) -> str:
+        """The mesh as a Gmsh 2.2 ASCII file: the same vertices and the same triangles, in metres."""
+        import numpy as np
+        p = np.asarray(mesh.p)
+        if p.shape[0] == 1:                               # a 1-D mesh is not a triangular mesh
+            return ""
+        t = np.asarray(mesh.t)
+        lines = ["$MeshFormat", "2.2 0 8", "$EndMeshFormat", "$Nodes", str(p.shape[1])]
+        for i in range(p.shape[1]):
+            z = float(p[2, i]) if p.shape[0] > 2 else 0.0
+            # 17 significant digits round-trips a double exactly, so the mesh is passed on bit for bit
+            lines.append(f"{i + 1} {float(p[0, i]):.17g} {float(p[1, i]):.17g} {z:.17g}")
+        lines += ["$EndNodes", "$Elements", str(t.shape[1])]
+        for e in range(t.shape[1]):
+            nodes = " ".join(str(int(t[k, e]) + 1) for k in range(t.shape[0]))
+            lines.append(f"{e + 1} 2 2 0 1 {nodes}")      # element type 2 = 3-node triangle
+        lines += ["$EndElements", ""]
+        return "\n".join(lines)
+
     def task_physics_fem_static(self, inputs, params):
         import numpy as np
         from skfem import (Basis, ElementTriP1, ElementVector, LinearForm, asm, condense, solve)
@@ -257,6 +277,14 @@ class ScikitFEMAdapter(Adapter):
             "degrees_of_freedom": {"value": int(basis.N), "unit": "count"},
             "deterministic": True,
         })
+        # The mesh this solve actually used, written back out. It is the same object, re-serialised,
+        # so a second solve that reads it works on identical elements and vertices -- which is what
+        # makes two fields on one geometry comparable, and what a later reader needs to repeat the run.
+        if mesh.t.shape[1] <= 20000 and (dumped := self._dump_mesh(mesh)):
+            outputs["mesh_gmsh"] = dumped
+        else:
+            outputs["mesh_note"] = (f"The mesh has {int(mesh.t.shape[1])} elements, above the 20,000 this "
+                                    "deployment writes out; it is not included in the result files.")
         return {"outputs": outputs,
                 "warnings": ["Linear, small-strain, single-material analysis with the boundary conditions stated in "
                              "'problem'. It is not a substitute for a validated engineering model."]}

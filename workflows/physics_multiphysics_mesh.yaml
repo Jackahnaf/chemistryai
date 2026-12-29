@@ -1,0 +1,51 @@
+# Physics: one discretisation, several solves. The first step builds and solves on an L-shaped
+# domain and publishes the mesh it used; the later steps read that mesh, so every field is computed
+# on exactly the same elements and vertices. Two materials are solved side by side on it.
+id: physics-shared-mesh-multiphysics
+name: One mesh, heat and stress
+description: >-
+  Solve steady heat conduction on an L-shaped domain, then solve plane-stress linear elasticity on
+  the very same mesh for two materials at once. Passing the mesh rather than the geometry is the
+  point: a re-meshing between solves would change the discretisation error, and peak values
+  computed on different meshes are not comparable. The mesh travels as a Gmsh file with its vertex
+  coordinates in metres, unchanged.
+steps:
+  - id: heat
+    task: physics.fem_static
+    model: scikit-fem
+    note: "Steady conduction on the L-shape; publishes the mesh it solved on."
+    inputs:
+      problem: heat_conduction
+      geometry: lshape
+    params:
+      refine: 4
+      conductivity: 15.0
+      source: 200000.0
+
+  - id: steel
+    task: physics.fem_static
+    model: scikit-fem
+    note: "Structural steel, clamped on the left edge, on the mesh the heat solve used."
+    inputs:
+      problem: linear_elasticity
+    params:
+      youngs_modulus: 2.1e11
+      poisson_ratio: 0.3
+      plane: stress
+      source: 77000.0
+    sources:
+      mesh: {step: heat, port: mesh}
+
+  - id: aluminium
+    task: physics.fem_static
+    model: scikit-fem
+    note: "The same load and the same mesh with aluminium constants, so the two results differ only in the material."
+    inputs:
+      problem: linear_elasticity
+    params:
+      youngs_modulus: 6.9e10
+      poisson_ratio: 0.33
+      plane: stress
+      source: 27000.0
+    sources:
+      mesh: {step: heat, port: mesh}

@@ -98,11 +98,58 @@ memory ceiling (`CHEMISTRYAI_MAX_MEMORY_GB`, off by default because the right va
 host); size limits per input field and per submission; a bounded queue; and server-chosen file names
 for every download.
 
+## Workflows and the hand-over between models
+
+A workflow is a set of steps, each one an existing task on an existing model, configured as it
+would be alone except that some input fields are filled from an earlier step's published output.
+The dependency graph is read from those links alone; there is nothing else to declare.
+
+The whole judgement about what may be handed to what lives in `chemistryai/dataflow.py`:
+
+* **Kinds** (`KINDS`) are the kinds of scientific data that travel between steps, each with the
+  representation and the units it travels in: an atomic structure travels as extended XYZ in
+  angstrom with its lattice and periodic flags, a 2-D mesh as a Gmsh file in metres, a sequence as
+  one-letter code.
+* **Ports** (`PORTS`) say which value a finished task publishes and exactly where it is in the
+  result. A port is a promise about a real output field, not a description of one.
+* **Sinks** (`sinks()`) turn a task's input contract into a demand on the data: a `structure` field
+  on `bio.protein_design` demands residues with a complete backbone; on `materials.adsorption` it
+  demands a unit cell. Compatibility is decided against those demands and against what the value
+  actually turns out to be (`facts()` parses it), never against a file extension.
+* **Converters** (`CONVERTERS`) are the hand-overs that are allowed, each carrying the reason it is
+  scientifically valid. Every one of them either passes the numbers across unchanged or reads a
+  value that is already in the data (the one-letter sequence of a chain, a translated reading
+  frame). None of them repairs, rescales or infers.
+* **Refusals** (`REFUSALS`) are the hand-overs that look plausible and are not: coordinates to a
+  SMILES (bond perception is a guess), a SMILES to coordinates (that is conformer generation, a
+  calculation with a model and a seed, not a conversion), a nucleotide sequence to a protein one
+  (that needs a reading frame and a genetic code). Each says why, and what to do instead.
+
+Element coverage is enforced only where a model record states its coverage as element symbols.
+Most records describe it in prose ("Z = 1-86"), which cannot be checked mechanically and is
+therefore left to the model's own validation rather than guessed at.
+
+`chemistryai/workflows.py` holds the definition, its validation — every problem at once, in words
+a researcher can act on — and the dependency levels. Execution is in `JobManager`, so a workflow
+is one job with the persistence, the queue, the two-week retention and the downloads that single
+runs already have. Steps in one level run in a thread pool; a worker is per environment and
+serialises its own calls, so two steps in different environments genuinely run at once. A failed
+step's dependants are marked `skipped` with the reason, never run with substituted data. A rerun
+keeps a step only when it succeeded, is configured exactly as before, and everything it reads was
+kept too.
+
+Each run writes `workflow.json`: the definition, the order, and per step the model, its version,
+its environment, the installed package versions, the resolved inputs and parameters, and what each
+hand-over did. That file is itself a runnable definition.
+
 ## Error taxonomy
 
 Adapters raise `InputError` (kind `invalid_input`) for anything the user can fix and
 `AdapterError` for everything else. The runner adds `not_executable`, `unsupported_task`,
-`env_missing`, `weights_missing`, `timeout`, `resource_limit`, `worker_crashed` and `internal_error`. The API returns HTTP 422 with
+`env_missing`, `weights_missing`, `timeout`, `resource_limit`, `worker_crashed` and `internal_error`.
+Workflows add `invalid_workflow` (the definition cannot run), `incompatible_data` (a value a step
+produced is not what the next step needs, caught before that model is started) and
+`dependency_failed` (a step was not run because something it reads did not produce a result). The API returns HTTP 422 with
 the full record for a failed run rather than a 500, so the UI can show the real reason.
 
 ## Adding scale

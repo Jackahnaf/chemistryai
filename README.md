@@ -62,6 +62,24 @@ It is built on a rule most AI demos skip: a result is only shown if a model actu
 
 The conversational workspace also handles multi-step work. For example, it can remove a linker from a MOF and then compute the pore descriptors of the resulting structure. It reports each step, including the one that failed.
 
+### Workflows: several models as one piece of work
+
+The **Workflows** page connects models so that one step's output becomes the next step's input, with no file shuffling and no code. Steps that do not depend on each other run together; a step runs once everything it reads has succeeded.
+
+A connection is only offered where it is scientifically defensible, and that is decided on the data, not on a file extension. A relaxed geometry may feed a supercell construction, and the unit cell is still checked when the value actually arrives. A conformer from a SMILES may not, because it is never periodic. Coordinates are never turned back into a SMILES, and a SMILES is never silently embedded into a structure: the page says why and points at the conformer-generation step that does that work properly, with a model, a version and a seed on record. Every value is validated before it is used, what was done to it is written next to the step that received it, and the run record (`workflow.json`) holds every model, version, package version, input and hand-over, so the whole thing can be submitted again and reproduced.
+
+![A workflow running: each step with its model, the value it was handed and what was done to it, and its own results](docs/screenshots/workflow.png)
+
+Three workflows ship with the deployment, one per discipline, and all three execute here:
+
+| Workflow | What it does |
+| --- | --- |
+| **Molecule from SMILES to relaxed geometry** | MMFF94 conformer → GFN2-xTB single point *and* GFN2-xTB relaxation from that same conformer → structure inspection of the relaxed geometry. RDKit descriptors read the SMILES on their own branch. |
+| **One mesh, heat and stress** | Steady heat conduction on an L-shaped domain, which publishes the mesh it solved on → plane-stress elasticity for steel *and* for aluminium on that very same mesh, so the two fields are comparable. |
+| **Redesign a backbone and check the designs** | Backbone analysis *and* ProteinMPNN redesign of the same structure → sequence analysis of the best design, and an alignment of that design against the sequence it replaced. |
+
+When a step fails, the steps below it are not run and say so rather than guessing. Running the workflow again keeps every step that already succeeded and is still configured the same way, so only the broken part is recomputed.
+
 ## What a researcher does
 
 Open the website, pick a discipline, and either describe the goal ("which residues contact each other in my protein?") or choose a task. The page lists the models that do it, says in plain language what each needs and what to keep in mind, and shows whether it is ready on this server. Paste or upload your file; the page tells you what it recognised ("PDB structure, 80 atoms, chain A") or what is wrong, before anything runs. Press **Run**. You see the job queued, then running, then finished, and you can download the results (`summary.txt`, CSV tables, the structure as CIF or PDB, images, FASTA) or come back to them for two weeks. Tick several models to run them side by side and compare. A model that cannot run on the server has no Run button; the page says why and which model can do the job instead.
@@ -89,6 +107,7 @@ Open http://localhost:8000, pick a discipline, and try the examples in `examples
 - Solve the Poisson equation on the unit square with both the finite-element solver and the PINN, and compare their errors.
 - Upload `example_orf.fasta` and ask for its open reading frames.
 - Upload `ideal_helix_20.pdb` and design sequences for it with both ProteinMPNN checkpoints.
+- Open **Workflows** and run any of the three shipped workflows, or build your own from the steps the page offers.
 
 `setup_envs.sh` ends by listing any environment that failed to build. Those models stay listed as unavailable. On macOS, the RASPA2 environment does not build, because its C code assumes Linux. Adsorption is therefore Linux-only until that is fixed.
 
@@ -121,6 +140,7 @@ request ──► intent (ontology + optional Claude)
 - **Registry.** `registry/models/*.yaml` holds 41 entries across the three disciplines. Each has sourced benchmarks, stated limitations, a licence with its source, an input scope and an integration status. The validator refuses a record that overclaims, including one that declares a discipline it does not serve.
 - **Ontology.** `registry/ontology.yaml` maps 60 scientific concepts onto tasks, with a role for each: direct, partial or supporting. It also records where no model exists, so discovery can say so.
 - **Execution.** Each model family has its own virtual environment under `envs/`, and each runs as a persistent worker over a line-delimited JSON protocol. A crash or timeout kills only that worker. PyTorch is installed once, in a shared `torchsci` environment, for the PINN, DeepONet and ProteinMPNN models.
+- **Workflows.** `chemistryai/dataflow.py` holds the whole judgement about what one model may hand to another: the kinds of scientific data, which value each task publishes and where, what each input field demands of the data, the conversions that are allowed with the reason each is valid, and the ones that are refused with the reason and what to do instead. `chemistryai/workflows.py` holds the definition, its validation and the dependency order; execution reuses the existing job manager, so a workflow is queued, persisted, resumable and downloadable like any other run.
 - **Agent.** `chemistryai/agent.py` holds the session logic. Adding a model requires only a registry entry and an adapter. The agent never names a model.
 
 More detail is in `docs/ARCHITECTURE.md`.

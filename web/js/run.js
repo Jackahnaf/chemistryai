@@ -26,8 +26,8 @@ function fieldLabel(key, spec, oneOf = []) {
         : el("span.hint", { text: "optional" })]);
 }
 
-/* One control per schema field. Returns { node, read() }. */
-function control(key, spec, examples, onValue = () => {}) {
+/* One control per schema field. Returns { node, read() }. Shared with the workflow builder. */
+export function control(key, spec, examples, onValue = () => {}) {
   const type = spec.type;
   if (type === "enum" && Array.isArray(spec.enum)) {
     const sel = el("select", {}, (spec.required ? [] : [el("option", { value: "", text: "(default)" })])
@@ -102,7 +102,7 @@ function control(key, spec, examples, onValue = () => {}) {
   return { node: el("div.stack", {}, bits), read: () => (area.value.trim() === "" ? undefined : area.value) };
 }
 
-async function loadExamples() {
+export async function loadExamples() {
   try {
     const ex = await api.examples();
     const bio = ex.biological || {};

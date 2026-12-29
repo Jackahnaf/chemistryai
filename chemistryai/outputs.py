@@ -150,6 +150,8 @@ def build_files(run: dict) -> dict[str, tuple[bytes, str]]:
                 files[f"{k[:-len('_png_base64')]}.png"] = (base64.b64decode(v), "Image produced by the run.")
             except ValueError:
                 pass
+        elif isinstance(v, str) and k.endswith("_gmsh") and v.strip():
+            files[f"{k[:-len('_gmsh')]}.msh"] = (v.encode(), "The mesh this run solved on, as a Gmsh ASCII file.")
         elif isinstance(v, str) and k.endswith("_svg"):
             files[f"{k[:-4]}.svg"] = (v.encode(), "Drawing produced by the run.")
     seqs = o.get("sequences")

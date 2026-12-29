@@ -5,12 +5,14 @@ import { el, clear, timeAgo } from "./dom.js";
 import { chatView, renderSession } from "./chat.js";
 import { modelsView, tasksView, discoverView, jobsView, auditView } from "./registry.js";
 import { runView } from "./run.js";
+import { workflowsView } from "./workflows.js";
 
 const VIEWS = [
   { id: "workspace", label: "Workspace", hint: "Describe a calculation in plain language" },
   { id: "discover", label: "Find a model", hint: "Free-text search over the verified registry" },
   { id: "models", label: "Model registry", hint: "Every model, what it does and its limitations" },
   { id: "run", label: "Run a model", hint: "Fill in a task's inputs and execute, or compare models side by side" },
+  { id: "workflows", label: "Workflows", hint: "Connect several models into one piece of work and run it" },
   { id: "tasks", label: "Tasks", hint: "The calculations this deployment supports" },
   { id: "jobs", label: "This session's runs", hint: "Execution records for the current session" },
   { id: "audit", label: "Audit report", hint: "What was verified, and against which reference" },
@@ -127,9 +129,10 @@ async function go(viewId, opts = {}) {
     : viewId === "tasks" ? tasksView(app)
       : viewId === "discover" ? discoverView(app)
         : viewId === "run" ? await runView(app)
-          : viewId === "jobs" ? jobsView(app)
-            : viewId === "audit" ? await auditView(app)
-              : el("div.pad", { text: "Unknown view." });
+          : viewId === "workflows" ? await workflowsView(app)
+            : viewId === "jobs" ? jobsView(app)
+              : viewId === "audit" ? await auditView(app)
+                : el("div.pad", { text: "Unknown view." });
   viewHost.append(node);
   if (viewId === "models" && opts.task) {
     const sel = viewHost.querySelectorAll("select")[0];

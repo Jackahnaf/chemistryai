@@ -63,5 +63,16 @@ export const api = {
   submitJob: (payload) => json("/api/jobs", payload),
   job: (id) => req(`/api/jobs/${encodeURIComponent(id)}`),
   run: (payload) => json("/api/run", payload),
+  workflows: () => req("/api/workflows"),
+  workflowCompatibility: (params = {}) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
+    return req(`/api/workflows/compatibility${q.toString() ? "?" + q : ""}`);
+  },
+  validateWorkflow: (workflow) => json("/api/workflows/validate", { workflow }),
+  saveWorkflow: (workflow) => json("/api/workflows", { workflow }),
+  deleteWorkflow: (id) => req(`/api/workflows/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  runWorkflow: (payload) => json("/api/workflows/run", payload),
+  rerunWorkflow: (jobId, overrides = {}) => json(`/api/jobs/${encodeURIComponent(jobId)}/rerun`, { overrides }),
   compare: (payload) => json("/api/compare", payload),
 };

@@ -1,0 +1,50 @@
+# Chemistry: a molecule from SMILES, given a 3-D conformer, then evaluated and relaxed with a
+# semi-empirical quantum method, then measured. Every step runs a model that executes here.
+id: chemistry-molecule-energetics
+name: Molecule from SMILES to relaxed geometry
+description: >-
+  Generate a 3-D conformer with MMFF94, evaluate it with GFN2-xTB, relax it with the same method,
+  and read the relaxed geometry back. The descriptor step reads the same SMILES independently, so
+  it runs alongside the conformer search. The conformer is shared by the energy and the relaxation,
+  which both start from the same geometry -- the only way their energies mean anything together.
+steps:
+  - id: conformer
+    task: molecule.conformer_optimization
+    model: mmff94
+    note: ETKDG conformer search followed by MMFF94 minimisation; the lowest-energy conformer is passed on.
+    inputs:
+      smiles: CC(=O)Oc1ccccc1C(=O)O
+    params:
+      n_conformers: 10
+      seed: 42
+
+  - id: descriptors
+    task: molecule.descriptors
+    model: rdkit-descriptors
+    note: Reads the SMILES directly, so it does not wait for the conformer search.
+    inputs:
+      smiles: CC(=O)Oc1ccccc1C(=O)O
+
+  - id: energy
+    task: atomistic.single_point
+    model: gfn2-xtb
+    note: Energy and forces on the conformer exactly as MMFF94 left it.
+    sources:
+      structure: {step: conformer, port: structure}
+
+  - id: relax
+    task: atomistic.relax
+    model: gfn2-xtb
+    note: Relaxes the same conformer on the GFN2-xTB surface, so the energy drop is measured from the same start.
+    params:
+      fmax: 0.05
+      max_steps: 100
+    sources:
+      structure: {step: conformer, port: structure}
+
+  - id: geometry
+    task: structure.inspect
+    model: chemistryai-structure-tools
+    note: Formula, bond-length range and density of the relaxed geometry.
+    sources:
+      structure: {step: relax, port: structure}
