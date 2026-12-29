@@ -12,8 +12,10 @@ from pydantic import BaseModel, Field
 
 from . import __version__
 from .agent import add_upload, get_store, handle_message
+from . import benchmarks as bench_mod
 from . import dataflow
 from . import inputs as inputs_mod
+from . import metrics as metrics_mod
 from . import provision
 from . import workflows as wf_mod
 from .comparison import compare, run_and_compare
@@ -396,6 +398,61 @@ def rerun_workflow(job_id: str, req: WorkflowRunRequest | None = None):
     """Run a workflow job again, keeping the steps that already succeeded and are unchanged."""
     try:
         return get_jobs().rerun_workflow(job_id, (req.overrides if req else None))
+    except JobRejected as e:
+        return JSONResponse(e.detail, status_code=e.status)
+
+
+# ----------------------------------------------------------------- benchmarks
+class BenchmarkRunRequest(BaseModel):
+    benchmark_id: str
+    model_ids: list[str] = Field(default_factory=list)
+    cases: list[str] | None = None
+
+
+@app.get("/api/benchmarks")
+def list_benchmarks(discipline: str | None = None):
+    """The benchmarks this deployment ships with, and which models can be compared on each."""
+    out = []
+    for b in bench_mod.load_all():
+        if discipline and b.discipline != discipline:
+            continue
+        out.append({**b.to_dict(), "eligible_models": bench_mod.eligible_models(b)})
+    return {"count": len(out), "benchmarks": out,
+            "reference_kinds": bench_mod.REFERENCE_KINDS,
+            "metric_families": metrics_mod.FAMILIES}
+
+
+@app.get("/api/benchmarks/metrics")
+def list_metrics():
+    """Every metric this deployment can compute, what it measures and when it means anything."""
+    return {"families": metrics_mod.FAMILIES, "metrics": metrics_mod.catalogue()}
+
+
+@app.get("/api/benchmarks/{benchmark_id}")
+def get_benchmark(benchmark_id: str):
+    try:
+        b = bench_mod.get(benchmark_id)
+    except KeyError:
+        raise HTTPException(404, f"unknown benchmark '{benchmark_id}'") from None
+    return {**b.to_dict(), "eligible_models": bench_mod.eligible_models(b),
+            "metric_definitions": [metrics_mod.METRICS[m].to_dict()
+                                   for m in b.metrics + b.difference_metrics if m in metrics_mod.METRICS]}
+
+
+@app.post("/api/benchmarks/run", status_code=202)
+def run_benchmark(req: BenchmarkRunRequest):
+    """Run the chosen models on a benchmark. Poll GET /api/jobs/{id}; the report is in result.benchmark."""
+    try:
+        b = bench_mod.get(req.benchmark_id)
+    except KeyError:
+        raise HTTPException(404, f"unknown benchmark '{req.benchmark_id}'") from None
+    try:
+        wf, index = bench_mod.build_workflow(b, req.model_ids, req.cases)
+    except (bench_mod.BenchmarkError, wf_mod.WorkflowError) as e:
+        return JSONResponse({"message": str(e), "kind": "invalid_comparison"}, status_code=422)
+    spec = {"benchmark_id": b.id, "model_ids": req.model_ids, "cases": req.cases, "index": index}
+    try:
+        return get_jobs().submit_workflow(wf, benchmark=spec)
     except JobRejected as e:
         return JSONResponse(e.detail, status_code=e.status)
 

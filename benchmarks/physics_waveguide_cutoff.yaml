@@ -1,0 +1,37 @@
+id: physics-waveguide-cutoff
+name: Rectangular waveguide cutoff frequencies
+task: physics.em_modes
+discipline: physics
+description: >-
+  The three lowest cutoff frequencies of WR-90 rectangular waveguide, against the closed-form values
+  f_c(m,n) = (c/2) * sqrt((m/a)^2 + (n/b)^2). The numbers below are that formula evaluated for the
+  WR-90 internal dimensions a = 22.86 mm and b = 10.16 mm, which makes this a check on the eigenvalue
+  solver and its mesh, not on any fitted quantity.
+reference_kind: measured
+source:
+  citation: >-
+    D. M. Pozar, Microwave Engineering, 4th ed., ch. 3: the cutoff of the TE(m,n) mode of a hollow
+    rectangular guide. WR-90 internal dimensions are the EIA standard 0.900 x 0.400 inch.
+  version: "formula, evaluated here"
+  url: ""
+license:
+  spdx: "CC0-1.0"
+  note: A closed-form formula evaluated for standard dimensions; no dataset is distributed.
+metrics: [max_relative_error, mae, max_abs_error]
+difference_metrics: []
+limitations:
+  - The reference assumes a perfectly rectangular, lossless, hollow guide. A real guide has rounded corners and finite conductivity.
+  - Only the three lowest modes are checked; higher modes need a finer mesh before their error means anything.
+cases:
+  - id: wr90_te
+    description: "WR-90, TE modes: TE10, TE20 and TE01"
+    quantity: Cutoff frequency of the three lowest TE modes
+    unit: GHz
+    inputs: {cross_section: rectangular, polarization: TE}
+    params: {n_modes: 3, refine: 5, width_mm: 22.86, height_mm: 10.16}
+    prediction: {kind: path, path: cutoff_frequencies_GHz.value}
+    reference:
+      kind: measured
+      value: [6.557140, 13.114281, 14.753566]
+      source:
+        citation: "(c/2) sqrt((m/a)^2 + (n/b)^2) for (m,n) = (1,0), (2,0), (0,1) with a = 22.86 mm, b = 10.16 mm, c = 299792458 m/s"

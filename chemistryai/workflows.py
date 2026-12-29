@@ -105,15 +105,15 @@ class Workflow:
                 "disciplines": self.disciplines, "steps": [s.to_dict() for s in self.steps]}
 
 
-def parse(doc: dict, *, source: str = "inline") -> Workflow:
+def parse(doc: dict, *, source: str = "inline", max_steps: int = MAX_STEPS) -> Workflow:
     """Read a definition. Raises WorkflowError for anything that is not a definition at all."""
     if not isinstance(doc, dict):
         raise WorkflowError("A workflow must be an object with a 'name' and a list of 'steps'.")
     raw_steps = doc.get("steps")
     if not isinstance(raw_steps, list) or not raw_steps:
         raise WorkflowError("A workflow needs at least one step.")
-    if len(raw_steps) > MAX_STEPS:
-        raise WorkflowError(f"A workflow in this deployment holds at most {MAX_STEPS} steps.")
+    if len(raw_steps) > max_steps:
+        raise WorkflowError(f"A workflow in this deployment holds at most {max_steps} steps.")
     wid = str(doc.get("id") or uuid.uuid4().hex[:12])
     if not WORKFLOW_ID.fullmatch(wid):
         raise WorkflowError(f"'{wid}' is not a usable workflow id: use letters, digits, '-', '.' and '_'.")

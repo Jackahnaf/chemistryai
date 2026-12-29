@@ -6,6 +6,7 @@ import { chatView, renderSession } from "./chat.js";
 import { modelsView, tasksView, discoverView, jobsView, auditView } from "./registry.js";
 import { runView } from "./run.js";
 import { workflowsView } from "./workflows.js";
+import { benchmarksView } from "./benchmarks.js";
 
 const VIEWS = [
   { id: "workspace", label: "Workspace", hint: "Describe a calculation in plain language" },
@@ -13,6 +14,7 @@ const VIEWS = [
   { id: "models", label: "Model registry", hint: "Every model, what it does and its limitations" },
   { id: "run", label: "Run a model", hint: "Fill in a task's inputs and execute, or compare models side by side" },
   { id: "workflows", label: "Workflows", hint: "Connect several models into one piece of work and run it" },
+  { id: "benchmarks", label: "Benchmarks", hint: "Run several models on the same problem and measure what each produced" },
   { id: "tasks", label: "Tasks", hint: "The calculations this deployment supports" },
   { id: "jobs", label: "This session's runs", hint: "Execution records for the current session" },
   { id: "audit", label: "Audit report", hint: "What was verified, and against which reference" },
@@ -130,6 +132,7 @@ async function go(viewId, opts = {}) {
       : viewId === "discover" ? discoverView(app)
         : viewId === "run" ? await runView(app)
           : viewId === "workflows" ? await workflowsView(app)
+            : viewId === "benchmarks" ? await benchmarksView(app)
             : viewId === "jobs" ? jobsView(app)
               : viewId === "audit" ? await auditView(app)
                 : el("div.pad", { text: "Unknown view." });

@@ -464,6 +464,23 @@ export async function workflowsView(app) {
   }
 
   await paintList();
+  let seedNotice = "";
+  // A model chosen on the evidence of a benchmark arrives here as the first step, already
+  // configured, so the comparison and the workflow are one piece of work rather than two.
+  try {
+    const seed = sessionStorage.getItem("scicore.seedWorkflowStep");
+    if (seed) {
+      sessionStorage.removeItem("scicore.seedWorkflowStep");
+      const s = JSON.parse(seed);
+      builder.name = builder.name || "Workflow from a benchmark";
+      builder.steps.push({ id: "step1", task: s.task, model_id: s.model_id,
+                           inputs: s.inputs || {}, params: s.params || {}, sources: {} });
+      seedNotice = `Step 1 is set to ${s.model_id}, the model you picked in the ${s.from_benchmark} `
+        + "comparison, with that benchmark's first case as its input. Change the input and add the "
+        + "steps that come after it.";
+    }
+  } catch { /* a blocked sessionStorage is not a reason to fail the page */ }
   paintBuilder();
+  if (seedNotice) buildHost.prepend(el("div.notice.ok.small", { text: seedNotice }));
   return root;
 }

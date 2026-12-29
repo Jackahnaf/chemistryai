@@ -209,7 +209,7 @@ class JobManager:
 
     # ------------------------------------------------------------------ workflows
     def submit_workflow(self, wf: "wf_mod.Workflow", overrides: dict | None = None,
-                        reuse_from: str | None = None) -> dict:
+                        reuse_from: str | None = None, benchmark: dict | None = None) -> dict:
         """Queue a whole workflow as one job. Rejected before anything runs if it cannot be executed."""
         overrides = overrides or {}
         unknown = [sid for sid in overrides if wf.step(sid) is None]
@@ -256,6 +256,7 @@ class JobManager:
                    "submitted_at": _now(), "started_at": None, "finished_at": None, "notes": [],
                    "inputs": {}, "params": {}, "result": None, "files": [], "error": None,
                    "workflow": wf.to_dict(), "order": order, "reused_from": reuse_from,
+                   "benchmark": benchmark,
                    "steps": {s.id: {"id": s.id, "task": s.task, "task_name": TASKS[s.task].name,
                                     "discipline": TASKS[s.task].discipline, "model_id": s.model_id,
                                     "status": "queued", "started_at": None, "finished_at": None,
@@ -280,8 +281,8 @@ class JobManager:
             raise JobRejected(404, {"message": "No such workflow run."})
         if old["status"] in ("queued", "running"):
             raise JobRejected(409, {"message": "That run has not finished yet.", "kind": "still_running"})
-        wf = wf_mod.parse(old["workflow"], source="inline")
-        return self.submit_workflow(wf, overrides, reuse_from=job_id)
+        wf = wf_mod.parse(old["workflow"], source="inline", max_steps=wf_mod.MAX_STEPS * 8)
+        return self.submit_workflow(wf, overrides, reuse_from=job_id, benchmark=old.get("benchmark"))
 
     def _reuse(self, job: dict, old_id: str, wf: "wf_mod.Workflow") -> None:
         old = self._load(old_id)
@@ -331,7 +332,7 @@ class JobManager:
         return inputs, params, hand_overs
 
     def _execute_workflow(self, job: dict) -> None:
-        wf = wf_mod.parse(job["workflow"], source="inline")
+        wf = wf_mod.parse(job["workflow"], source="inline", max_steps=64)
         files: list[dict] = [f for st in job["steps"].values() for f in st.get("files", [])]
         for level in job["order"]:
             ready, blocked = [], []
@@ -371,6 +372,7 @@ class JobManager:
             "n_skipped": len([s for s in statuses.values() if s == "skipped"]),
         }
         record = {"workflow": job["workflow"], "order": job["order"], "reused_from": job.get("reused_from"),
+                  "benchmark": job.get("benchmark"),
                   "steps": [{"id": sid, "status": st["status"], "model_id": st["model_id"], "task": st["task"],
                              "model_version": (st.get("run") or {}).get("model_version"),
                              "environment": (st.get("run") or {}).get("environment"),
@@ -389,6 +391,8 @@ class JobManager:
                                      "the inputs and settings, and what each hand-over did. Submit it again to "
                                      "reproduce this run."})
         job["files"] = files
+        if job.get("benchmark"):
+            job["result"]["benchmark"] = self._evaluate_benchmark(job)
         if not ok:
             failed = [sid for sid, s in statuses.items() if s == "failed"]
             job["error"] = {"kind": "workflow_incomplete",
@@ -396,6 +400,27 @@ class JobManager:
                                         if failed else "The workflow did not finish."),
                             "what_to_do": "Open the step below to see why, fix it and run the workflow again."}
         job["status"] = "succeeded" if ok else "failed"
+
+    def _evaluate_benchmark(self, job: dict) -> dict:
+        """Measure what the steps produced. A failure here must not lose the runs themselves."""
+        from . import benchmarks as bench_mod
+        spec = job["benchmark"]
+        try:
+            bench = bench_mod.get(spec["benchmark_id"])
+            report = bench_mod.evaluate(bench, job, spec["index"])
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "message": f"The runs finished but the measurements could not be computed: "
+                                            f"{type(e).__name__}: {e}"}
+        path = os.path.join(self._dir(job["id"]), "benchmark.json")
+        os.makedirs(self._dir(job["id"]), exist_ok=True)
+        with open(path, "w") as fh:
+            json.dump(report, fh, indent=1, default=str)
+        job["files"] = (job.get("files") or []) + [
+            {"name": "benchmark.json", "bytes": os.path.getsize(path),
+             "description": "The comparison in full: every model and version, the shared inputs, each "
+                            "prediction, the reference it was measured against and where that reference "
+                            "comes from, every metric with its definition, and the runtimes."}]
+        return {"ok": True, **report}
 
     def _run_step(self, job: dict, wf: "wf_mod.Workflow", sid: str) -> list[dict]:
         st = job["steps"][sid]
@@ -453,6 +478,7 @@ class JobManager:
             v["workflow"] = job.get("workflow")
             v["order"] = job.get("order")
             v["reused_from"] = job.get("reused_from")
+            v["benchmark"] = job.get("benchmark")
             v["steps"] = [{**job["steps"][sid],
                            "started_at": _iso(job["steps"][sid].get("started_at")),
                            "finished_at": _iso(job["steps"][sid].get("finished_at"))}

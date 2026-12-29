@@ -63,6 +63,10 @@ export const api = {
   submitJob: (payload) => json("/api/jobs", payload),
   job: (id) => req(`/api/jobs/${encodeURIComponent(id)}`),
   run: (payload) => json("/api/run", payload),
+  benchmarks: () => req("/api/benchmarks"),
+  benchmark: (id) => req(`/api/benchmarks/${encodeURIComponent(id)}`),
+  metricCatalogue: () => req("/api/benchmarks/metrics"),
+  runBenchmark: (payload) => json("/api/benchmarks/run", payload),
   workflows: () => req("/api/workflows"),
   workflowCompatibility: (params = {}) => {
     const q = new URLSearchParams();

@@ -425,6 +425,13 @@ _t(Task(
                    "description": "Volumetric source q in W/m^3, heat_steady_1d only (default 1.0)"},
         "resolution": {"type": "integer", "required": False, "param": True,
                        "description": "Number of sample points per axis at which the solution is reported (default 41)"},
+        "iterations": {"type": "integer", "required": False, "param": True,
+                       "description": ("Optimiser iterations, for a solver that trains a network rather than assembling "
+                                       "a matrix; ignored by mesh-based solvers (default 5000)")},
+        "width": {"type": "integer", "required": False, "param": True,
+                  "description": "Hidden width of the network, for a solver that trains one; ignored by mesh-based solvers (default 32)"},
+        "depth": {"type": "integer", "required": False, "param": True,
+                  "description": "Hidden layers in the network, for a solver that trains one; ignored by mesh-based solvers (default 3)"},
         "seed": {"type": "integer", "required": False, "param": True,
                  "description": "Random seed, for solvers whose answer depends on initialisation (default 0)"},
     },

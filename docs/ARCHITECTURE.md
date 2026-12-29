@@ -142,6 +142,53 @@ Each run writes `workflow.json`: the definition, the order, and per step the mod
 its environment, the installed package versions, the resolved inputs and parameters, and what each
 hand-over did. That file is itself a runnable definition.
 
+## Benchmarking and comparison
+
+A comparison is only offered between models that execute the same task. That question is already
+answered by the registry (`executable_for_task`), and the benchmark layer asks it rather than
+inventing a second notion of comparability. Nothing in the product ranks two models that predict
+different quantities.
+
+`chemistryai/metrics.py` is the catalogue of measurements. Each metric carries its family, what it
+measures, the condition under which it means anything, whether a smaller value is better and how
+its unit relates to the quantity. The three families are kept apart everywhere, including in the
+API and on the page:
+
+* **accuracy** — distance from a reference that does not come from any model in the comparison.
+* **difference** — distance between two models' predictions. This is never evidence about either
+  one's accuracy, and agreement between models is never reported as confidence.
+* **resource** — runtime and size. Reported, never scored.
+
+There is no overall score and no ranking. Errors are aggregated per `(model, unit)` only, because
+an ångström and a degree cannot be averaged. A metric that cannot be computed returns the reason
+instead of a number; it is never silently dropped and never filled in.
+
+`chemistryai/benchmarks.py` holds the datasets. A benchmark is a task, a description, a
+`reference_kind`, a source with its citation and version, a licence, the metrics that apply, and
+its cases. A case names the inputs, the parameters, how to read the predicted quantity out of a
+result (`path`, `distance`, `angle`, `record_column`, `record_set`), the reference, the unit and
+the limits worth knowing. Validation refuses a benchmark that declares a difference metric as
+accuracy, or that has no ground truth without saying why it has none.
+
+The four reference kinds are not interchangeable. `closed_form` is the exact solution of the
+equation, which the adapters evaluate themselves; it is accepted only when every model in the
+comparison produced the identical reference array, otherwise the case reports that there is no
+shared ground truth. `measured` is quoted from the literature with its citation. `constructed`
+means the answer is built into the input on purpose. `none` means no accuracy is reported at all.
+
+Execution adds no engine. `build_workflow()` turns the selected models and cases into a workflow of
+independent steps, one per (case, model), and submits it with the benchmark specification attached
+to the job. Parallelism, per-step status, intermediate results, downloads, failure handling and
+rerun therefore behave exactly as they do for a hand-built workflow, and `benchmark.json` sits
+beside `workflow.json` in the same run directory. A rerun of a saved comparison keeps the runs it
+can and recomputes the report from them.
+
+Before any number is reported, the evaluation checksums what each run was actually given after
+normalisation and states whether every model received the same scientific input. Solver settings
+are checksummed separately: a network's training budget and a mesh's refinement are different
+knobs on the same problem, so a difference there is recorded with the settings each model used and
+shown as a note, not as a mismatched input.
+
 ## Error taxonomy
 
 Adapters raise `InputError` (kind `invalid_input`) for anything the user can fix and

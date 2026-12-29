@@ -80,6 +80,38 @@ Three workflows ship with the deployment, one per discipline, and all three exec
 
 When a step fails, the steps below it are not run and say so rather than guessing. Running the workflow again keeps every step that already succeeded and is still configured the same way, so only the broken part is recomputed.
 
+### Benchmarks: comparing models where the comparison means something
+
+Two models can only be compared when they answer the same question. SciCore offers a comparison only between models that execute the *same task*, which is the same judgement the workflow builder uses, so a formation-energy model and a band-gap model are never ranked against each other because both happen to read a crystal.
+
+A benchmark is a task, a set of cases, and a reference whose origin is stated on the page. Four kinds of reference exist and they are not treated alike:
+
+| Reference | What it is | Example here |
+| --- | --- | --- |
+| `closed_form` | The exact solution of the equation, evaluated by the solvers themselves and only used when they agree on it | The Poisson and steady-heat problems |
+| `measured` | A value measured in a laboratory and quoted from the literature with its citation | Diatomic bond lengths from Huber & Herzberg via NIST CCCBDB; the WR-90 waveguide cutoffs |
+| `constructed` | A value built into the input on purpose, so the right answer is known by construction | An ideal helix generated at φ = −57°, ψ = −47°; a sequence with two planted reading frames |
+| `none` | There is no ground truth, so no accuracy is reported and the benchmark must say why | Two ProteinMPNN checkpoints redesigning the same backbone |
+
+Metrics come in three families that are never mixed: **accuracy** against a reference that comes from outside the comparison, **difference** between two models' predictions, and **runtime**. A difference is not evidence that either model is right, agreement is not accuracy, and there is no overall score and no ranking anywhere in the product. Errors are summarised per unit, never averaged across units, so ångström and degrees are never added together.
+
+Six benchmarks ship, and every one of them executes here:
+
+| Benchmark | Models compared | Reference |
+| --- | --- | --- |
+| **Elliptic PDE against the exact solution** | scikit-fem, DeepXDE PINN | closed form |
+| **WR-90 waveguide cutoff frequencies** | scikit-fem | measured, Pozar ch. 3 |
+| **Diatomic and water geometry** | 12 models that relax a structure | measured, NIST CCCBDB |
+| **Backbone dihedrals of an ideal helix** | Biopython | constructed |
+| **Open reading frames in a planted sequence** | Biopython | constructed |
+| **Two ProteinMPNN checkpoints on one backbone** | ProteinMPNN vanilla, soluble | none, by design |
+
+Before any number is shown the comparison checks that every model actually received the same input, by checksum, after the same normalisation. Where models expose different knobs — a network's training budget against a mesh's refinement — the settings each one used are recorded and the difference is shown as a note, because it is the same problem solved two ways.
+
+When a comparison finishes, **Use one of these models in a workflow** opens the workflow builder with that model and its task already filled in, which is how the two features meet.
+
+![The comparison page](docs/screenshots/benchmark.png)
+
 ## What a researcher does
 
 Open the website, pick a discipline, and either describe the goal ("which residues contact each other in my protein?") or choose a task. The page lists the models that do it, says in plain language what each needs and what to keep in mind, and shows whether it is ready on this server. Paste or upload your file; the page tells you what it recognised ("PDB structure, 80 atoms, chain A") or what is wrong, before anything runs. Press **Run**. You see the job queued, then running, then finished, and you can download the results (`summary.txt`, CSV tables, the structure as CIF or PDB, images, FASTA) or come back to them for two weeks. Tick several models to run them side by side and compare. A model that cannot run on the server has no Run button; the page says why and which model can do the job instead.
@@ -141,6 +173,7 @@ request ──► intent (ontology + optional Claude)
 - **Ontology.** `registry/ontology.yaml` maps 60 scientific concepts onto tasks, with a role for each: direct, partial or supporting. It also records where no model exists, so discovery can say so.
 - **Execution.** Each model family has its own virtual environment under `envs/`, and each runs as a persistent worker over a line-delimited JSON protocol. A crash or timeout kills only that worker. PyTorch is installed once, in a shared `torchsci` environment, for the PINN, DeepONet and ProteinMPNN models.
 - **Workflows.** `chemistryai/dataflow.py` holds the whole judgement about what one model may hand to another: the kinds of scientific data, which value each task publishes and where, what each input field demands of the data, the conversions that are allowed with the reason each is valid, and the ones that are refused with the reason and what to do instead. `chemistryai/workflows.py` holds the definition, its validation and the dependency order; execution reuses the existing job manager, so a workflow is queued, persisted, resumable and downloadable like any other run.
+- **Benchmarks.** `chemistryai/metrics.py` holds the metrics with their families, units and the conditions under which each is meaningful; `chemistryai/benchmarks.py` holds the datasets, which models may be compared (the registry's own answer for that task), how a quantity is read out of a result and where each reference comes from. A comparison is turned into a workflow of independent steps and executed by the same job manager, so it inherits parallelism, persistence, per-step status, downloads and rerun.
 - **Agent.** `chemistryai/agent.py` holds the session logic. Adding a model requires only a registry entry and an adapter. The agent never names a model.
 
 More detail is in `docs/ARCHITECTURE.md`.
@@ -159,6 +192,8 @@ SciCore is built for exploration and screening, not for replacing measurement, s
 - The protein design scores are the model's own likelihood, not a measured stability, and a designed sequence has not been shown to fold.
 - Secondary structure is assigned from backbone torsions, not from hydrogen bonding as DSSP does.
 - The Claude planning path has not yet been run with a live API key, and the RASPA2 adsorption model does not build on macOS.
+- The benchmark reference values that come from the literature are quoted with their citation, not re-measured here. Where a reference is a closed form, it is the one the solvers evaluate themselves, and it is used only when every model in the comparison agrees on it.
+- The benchmarks are deliberately small: a handful of cases per task, chosen because the reference is defensible. They establish that the metrics and the comparison are correct, not how a model ranks on a community leaderboard. For materials, [JARVIS-Leaderboard](https://pages.nist.gov/jarvis_leaderboard/) is the reference for how a full benchmark suite is organised.
 - Nothing here is GPU-accelerated. Every model in the registry runs on CPU; the models that need a GPU are the parked ones.
 
 ## Development
