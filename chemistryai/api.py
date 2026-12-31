@@ -402,6 +402,38 @@ def rerun_workflow(job_id: str, req: WorkflowRunRequest | None = None):
         return JSONResponse(e.detail, status_code=e.status)
 
 
+# ----------------------------------------------------------------- reproducibility
+class ReproduceRequest(BaseModel):
+    acknowledge_differences: bool = False
+
+
+@app.get("/api/jobs/{job_id}/provenance")
+def job_provenance(job_id: str):
+    """Everything recorded about an execution: model, checkpoint, checksums, versions, machine."""
+    man = get_jobs().provenance(job_id)
+    if man is None:
+        raise HTTPException(404, "No such job. Results are kept for a limited time.")
+    return man
+
+
+@app.get("/api/jobs/{job_id}/reproducibility")
+def job_reproducibility(job_id: str):
+    """Whether this execution can be run again here, and what differs if it can't be run as recorded."""
+    state = get_jobs().reproducibility(job_id)
+    if state is None:
+        raise HTTPException(404, "No such job. Results are kept for a limited time.")
+    return state
+
+
+@app.post("/api/jobs/{job_id}/reproduce", status_code=202)
+def reproduce_job(job_id: str, req: ReproduceRequest | None = None):
+    """Run a recorded execution again from its own record, as a new run linked to the original."""
+    try:
+        return get_jobs().reproduce(job_id, bool(req.acknowledge_differences) if req else False)
+    except JobRejected as e:
+        return JSONResponse(e.detail, status_code=e.status)
+
+
 # ----------------------------------------------------------------- benchmarks
 class BenchmarkRunRequest(BaseModel):
     benchmark_id: str

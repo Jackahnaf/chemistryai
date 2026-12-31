@@ -10,6 +10,7 @@
 // the workflow builder as the first step.
 
 import { api, ApiError } from "./api.js";
+import { reproducibilityCard } from "./provenance.js";
 import { el, clear, fmtDuration, disclosure } from "./dom.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -205,6 +206,8 @@ export async function benchmarksView(app) {
         catch (e) { clear(runHost).append(el("div.notice.bad", { text: e.message })); }
       } }),
     ]));
+
+    body.append(reproducibilityCard(job, { onNewJob: (fresh) => follow(fresh.id) }));
 
     // the bridge to workflows
     body.append(useInWorkflow(b, r));
