@@ -331,7 +331,8 @@ def test_a_run_that_fails_inside_the_model_reports_the_models_own_reason(client)
                               {"resolution": 1}).json()["id"])
     assert job["status"] == "failed"
     assert job["result"]["error"]["kind"] == "invalid_input" and job["result"]["error"]["message"]
-    assert job["files"] == [], "a failed run produces no result files"
+    # no result files are invented for a run that produced nothing; the record of the attempt is kept
+    assert {f["name"] for f in job["files"]} == {"provenance.json", "reproducibility.md"}
 
 
 @needs_physics

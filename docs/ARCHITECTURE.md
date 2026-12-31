@@ -189,6 +189,56 @@ are checksummed separately: a network's training budget and a mesh's refinement 
 knobs on the same problem, so a difference there is recorded with the settings each model used and
 shown as a note, not as a mismatched input.
 
+## Provenance and reproduction
+
+Every job the job manager finishes writes `provenance.json` and `reproducibility.md` into its own
+directory, beside its results. `chemistryai/provenance.py` builds both from the job record, the
+model record as the registry loaded it, and the filesystem. There is no separate tracking system,
+no database and no new dependency: the job directory was already the unit of persistence, with its
+own two-week retention and its own download endpoint, and this is two more files in it.
+
+The manifest is versioned (`manifest_version`, currently 1.0) and holds, per execution:
+
+* the model, its version, its adapter and that adapter's configuration;
+* the checkpoint: its declared source, its path, and a sha256 over the bytes on disk, with
+  `matches_record` saying whether those bytes are what the model record declares. A model with no
+  learned parameters, or one whose library fetches its own cache, says which of those it is rather
+  than leaving the field blank;
+* a sha256 of every input and a combined checksum of the input set, plus the parameters and their
+  checksum;
+* what input preparation did, and for a workflow step what each hand-over did;
+* the package versions the run itself reported, and the versions installed in that environment now,
+  read from its `dist-info` directories without executing anything;
+* the machine, the interpreter and the compute backend;
+* the timestamps, the status, and a checksum over the outputs.
+
+Two rules are enforced in the code rather than by convention. A value that cannot be read is
+recorded as `{"value": null, "unavailable": "<why>"}`, so "we did not look" and "there is none" are
+distinguishable. And no credential is captured: only this project's own settings are recorded, by
+name, with the compute backend the single exception because its value names a class in
+`chemistryai/runner.py`.
+
+`differences()` compares a manifest with the server as it is now and sorts what it finds into
+`blocking` and `changed`. Blocking means the thing that produced the result is not here: the model
+is gone, its version changed, its adapter or configuration changed, the checkpoint on disk is
+different, the checkpoint is missing, the environment is not installed. Those refuse the
+reproduction rather than running something else, because substituting a model version silently is
+the failure this whole feature exists to prevent. Changed means the run can proceed but not under
+the recorded conditions — a package was updated, the hardware is different — and the caller must
+acknowledge the list before the run starts; the list is then stored with the new job.
+
+`reproduce()` is an ordinary submission. For a single run or a comparison it resubmits the recorded
+task, models, inputs and parameters; for a workflow it reparses the stored definition and submits
+it with no step reuse, because a reproduction that kept old results would not have reproduced
+anything. The new job carries `reproduction = {"of": <id>, "differences": [...]}`, which is why a
+reproduction inherits the queue, the persistence, the downloads and the provenance record itself.
+
+When a reproduction finishes, `compare_outputs()` puts the two manifests' output checksums side by
+side, and `how_far_apart()` measures every number in the results that differ. Identity is only ever
+reported as the outcome of that comparison. Where the numbers differ, the size of the difference is
+stated and interpreted: agreement to one part in 10^12 is named as floating-point arithmetic
+reordering itself between runs, and is still not reported as reproducible.
+
 ## Error taxonomy
 
 Adapters raise `InputError` (kind `invalid_input`) for anything the user can fix and
@@ -196,8 +246,11 @@ Adapters raise `InputError` (kind `invalid_input`) for anything the user can fix
 `env_missing`, `weights_missing`, `timeout`, `resource_limit`, `worker_crashed` and `internal_error`.
 Workflows add `invalid_workflow` (the definition cannot run), `incompatible_data` (a value a step
 produced is not what the next step needs, caught before that model is started) and
-`dependency_failed` (a step was not run because something it reads did not produce a result). The API returns HTTP 422 with
-the full record for a failed run rather than a 500, so the UI can show the real reason.
+`dependency_failed` (a step was not run because something it reads did not produce a result).
+Reproduction adds `cannot_reproduce` (what produced the recorded result is not here, and nothing
+will be substituted for it) and `conditions_changed` (it can run, but something around it moved and
+that has to be acknowledged first). The API returns HTTP 422 with the full record for a failed run
+rather than a 500, so the UI can show the real reason.
 
 ## Adding scale
 

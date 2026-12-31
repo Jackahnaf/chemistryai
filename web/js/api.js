@@ -78,5 +78,9 @@ export const api = {
   deleteWorkflow: (id) => req(`/api/workflows/${encodeURIComponent(id)}`, { method: "DELETE" }),
   runWorkflow: (payload) => json("/api/workflows/run", payload),
   rerunWorkflow: (jobId, overrides = {}) => json(`/api/jobs/${encodeURIComponent(jobId)}/rerun`, { overrides }),
+  provenance: (jobId) => req(`/api/jobs/${encodeURIComponent(jobId)}/provenance`),
+  reproducibility: (jobId) => req(`/api/jobs/${encodeURIComponent(jobId)}/reproducibility`),
+  reproduceJob: (jobId, acknowledge = false) =>
+    json(`/api/jobs/${encodeURIComponent(jobId)}/reproduce`, { acknowledge_differences: !!acknowledge }),
   compare: (payload) => json("/api/compare", payload),
 };

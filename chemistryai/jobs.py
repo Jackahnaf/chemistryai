@@ -26,6 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import dataflow
 from . import inputs as inputs_mod
+from . import provenance as prov
 from . import workflows as wf_mod
 from .comparison import compare
 from .guidance import alternatives_for, explain_error
@@ -113,7 +114,8 @@ class JobManager:
                 self._persist(job)
 
     # ------------------------------------------------------------------ submit
-    def submit(self, task: str, model_ids: list[str], inputs: dict | None, params: dict | None) -> dict:
+    def submit(self, task: str, model_ids: list[str], inputs: dict | None, params: dict | None,
+               reproduction: dict | None = None) -> dict:
         if task not in TASKS:
             raise JobRejected(400, {"message": f"Unknown task '{task}'."})
         if not 1 <= len(model_ids) <= MAX_COMPARE:
@@ -154,7 +156,8 @@ class JobManager:
             job = {"id": uuid.uuid4().hex[:12], "kind": "run" if len(model_ids) == 1 else "compare", "task": task,
                    "task_name": TASKS[task].name, "model_ids": model_ids, "status": "queued",
                    "submitted_at": _now(), "started_at": None, "finished_at": None, "notes": notes,
-                   "inputs": prepared_in, "params": prepared_params, "result": None, "files": [], "error": None}
+                   "inputs": prepared_in, "params": prepared_params, "result": None, "files": [], "error": None,
+                   "reproduction": reproduction}
             self._jobs[job["id"]] = job
         self._persist(job)
         self._pool.submit(self._execute, job["id"])
@@ -205,11 +208,13 @@ class JobManager:
             job.update(status="failed", error=explain_error(
                 {"kind": "internal_error", "message": f"{type(e).__name__}: {e}"}, task=job["task"]))
         job["finished_at"] = _now()
+        self._record_provenance(job)
         self._persist(job)
 
     # ------------------------------------------------------------------ workflows
     def submit_workflow(self, wf: "wf_mod.Workflow", overrides: dict | None = None,
-                        reuse_from: str | None = None, benchmark: dict | None = None) -> dict:
+                        reuse_from: str | None = None, benchmark: dict | None = None,
+                        reproduction: dict | None = None) -> dict:
         """Queue a whole workflow as one job. Rejected before anything runs if it cannot be executed."""
         overrides = overrides or {}
         unknown = [sid for sid in overrides if wf.step(sid) is None]
@@ -256,7 +261,7 @@ class JobManager:
                    "submitted_at": _now(), "started_at": None, "finished_at": None, "notes": [],
                    "inputs": {}, "params": {}, "result": None, "files": [], "error": None,
                    "workflow": wf.to_dict(), "order": order, "reused_from": reuse_from,
-                   "benchmark": benchmark,
+                   "benchmark": benchmark, "reproduction": reproduction,
                    "steps": {s.id: {"id": s.id, "task": s.task, "task_name": TASKS[s.task].name,
                                     "discipline": TASKS[s.task].discipline, "model_id": s.model_id,
                                     "status": "queued", "started_at": None, "finished_at": None,
@@ -393,6 +398,8 @@ class JobManager:
         job["files"] = files
         if job.get("benchmark"):
             job["result"]["benchmark"] = self._evaluate_benchmark(job)
+        job["finished_at"] = job.get("finished_at") or _now()
+        self._record_provenance(job)
         if not ok:
             failed = [sid for sid, s in statuses.items() if s == "failed"]
             job["error"] = {"kind": "workflow_incomplete",
@@ -456,6 +463,107 @@ class JobManager:
                   error=None if d["ok"] else d["error"])
         return written
 
+    # ------------------------------------------------------------------ provenance
+    def _record_provenance(self, job: dict) -> None:
+        """Write the manifest and the readable report. A fault here must not lose the results."""
+        try:
+            rep = job.get("reproduction")
+            if rep and rep.get("of"):
+                original = self.provenance(rep["of"])
+                if original:
+                    rep.update(prov.compare_outputs(original, prov.manifest(job)))
+                    if rep.get("differing"):
+                        rep["how_far_apart"] = self._how_far_apart(rep["of"], job, rep["differing"])
+            man, entries = prov.write(self._dir(job["id"]), job)
+            names = {f["name"] for f in entries}
+            job["files"] = [f for f in (job.get("files") or []) if f["name"] not in names] + entries
+        except Exception as e:  # noqa: BLE001
+            job.setdefault("notes", []).append(
+                f"The provenance record could not be written: {type(e).__name__}: {e}. The results themselves "
+                f"are unaffected.")
+
+    def _how_far_apart(self, original_id: str, job: dict, differing: list[dict]) -> dict:
+        """Measure the size of each difference, so last-digit noise is not read as a new result."""
+        old = self._load(original_id) or {}
+
+        def outputs_of(j, which):
+            if j.get("kind") == "workflow":
+                return ((j.get("steps") or {}).get(which) or {}).get("run", {}).get("outputs")
+            if j.get("kind") == "compare":
+                return next((r.get("outputs") for r in (j.get("result") or {}).get("runs", [])
+                             if r.get("model_id") == which), None)
+            return (j.get("result") or {}).get("outputs")
+
+        return {d["which"]: prov.how_far_apart(outputs_of(old, d["which"]), outputs_of(job, d["which"]))
+                for d in differing}
+
+    def provenance(self, job_id: str) -> dict | None:
+        """The manifest of a finished job, read from disk, or rebuilt if the file is gone."""
+        path = os.path.join(self._dir(job_id), "provenance.json")
+        try:
+            with open(path) as fh:
+                return json.load(fh)
+        except (OSError, ValueError):
+            job = self._load(job_id)
+            return prov.manifest(job) if job else None
+
+    def reproducibility(self, job_id: str) -> dict | None:
+        """What would stand in the way of running this job again, checked before anything starts."""
+        man = self.provenance(job_id)
+        if man is None:
+            return None
+        job = self._load(job_id)
+        diff = prov.differences(man)
+        diff["job_id"] = job_id
+        diff["kind"] = man["job"]["kind"]
+        diff["what_will_run"] = self._what_will_run(job) if job else []
+        diff["message"] = (
+            "Everything this run needs is here and unchanged, so it can be run again as recorded."
+            if diff["exact_conditions"] else
+            "This can be run again, but not under the conditions it was recorded with. The differences are listed "
+            "and will be recorded with the new run." if diff["can_reproduce"] else
+            "This cannot be run again on this server as it was recorded. Nothing will be substituted for what is "
+            "missing or changed.")
+        return diff
+
+    @staticmethod
+    def _what_will_run(job: dict) -> list[dict]:
+        if job.get("kind") == "workflow":
+            return [{"step": s["id"], "model_id": s["model_id"], "task": s["task"]}
+                    for s in (job.get("workflow") or {}).get("steps", [])]
+        return [{"model_id": mid, "task": job.get("task")} for mid in job.get("model_ids", [])]
+
+    def reproduce(self, job_id: str, acknowledge_differences: bool = False) -> dict:
+        """Run a recorded job again from its own record, as a new run linked to the original.
+
+        Nothing is substituted. If the model, its version, its adapter or its checkpoint is not the
+        one that was recorded, the attempt is refused with the differences rather than quietly run
+        against something else. Conditions that changed but do not change what runs -- a package
+        update, different hardware -- need the caller to acknowledge them first, and are carried
+        into the new record.
+        """
+        job = self._load(job_id)
+        if job is None:
+            raise JobRejected(404, {"message": "No such run. Results are kept for a limited time."})
+        if job.get("status") in ("queued", "running"):
+            raise JobRejected(409, {"message": "That run has not finished yet.", "kind": "still_running"})
+        state = self.reproducibility(job_id)
+        if not state["can_reproduce"]:
+            raise JobRejected(409, {"message": state["message"], "kind": "cannot_reproduce",
+                                    "blocking": state["blocking"], "changed": state["changed"]})
+        if state["changed"] and not acknowledge_differences:
+            raise JobRejected(409, {"message": state["message"], "kind": "conditions_changed",
+                                    "blocking": [], "changed": state["changed"],
+                                    "what_to_do": "Submit again confirming the differences to run it anyway. They "
+                                                  "will be recorded with the new run."})
+        lineage = {"of": job_id, "differences": state["changed"],
+                   "conditions": "as recorded" if state["exact_conditions"] else "changed, listed above"}
+        if job.get("kind") == "workflow":
+            wf = wf_mod.parse(job["workflow"], source="inline", max_steps=wf_mod.MAX_STEPS * 8)
+            return self.submit_workflow(wf, benchmark=job.get("benchmark"), reproduction=lineage)
+        return self.submit(job["task"], list(job["model_ids"]), dict(job.get("inputs") or {}),
+                           dict(job.get("params") or {}), reproduction=lineage)
+
     # ------------------------------------------------------------------ read
     def _load(self, job_id: str) -> dict | None:
         if not JOB_ID.fullmatch(job_id):
@@ -483,6 +591,7 @@ class JobManager:
                            "started_at": _iso(job["steps"][sid].get("started_at")),
                            "finished_at": _iso(job["steps"][sid].get("finished_at"))}
                           for level in job.get("order", []) for sid in level if sid in job["steps"]]
+        v["reproduction"] = job.get("reproduction")
         v["submitted_at"], v["started_at"], v["finished_at"] = (_iso(job.get(k)) for k in ("submitted_at", "started_at", "finished_at"))
         now = _now()
         if job["status"] == "queued":

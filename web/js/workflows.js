@@ -12,6 +12,7 @@
 import { api, ApiError } from "./api.js";
 import { el, clear, fmtDuration, humanLabel, disclosure } from "./dom.js";
 import { runCard } from "./results.js";
+import { reproducibilityCard } from "./provenance.js";
 import { control, loadExamples } from "./run.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -425,6 +426,7 @@ export async function workflowsView(app) {
         el("a.btn.small", { href: `/api/jobs/${job.id}/files/workflow.json`, download: "workflow.json",
                             text: "Download the run record" }),
       ]));
+      body.append(reproducibilityCard(job, { onNewJob: (fresh) => follow(fresh.id) }));
     }
     return el("div.card", {}, [head, body]);
   }

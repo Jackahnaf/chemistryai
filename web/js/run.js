@@ -7,6 +7,7 @@
 import { api, ApiError } from "./api.js";
 import { el, clear, fmtNumber, fmtDuration, humanLabel } from "./dom.js";
 import { runCard, jobFiles } from "./results.js";
+import { reproducibilityCard } from "./provenance.js";
 import { openModel, queryResult } from "./registry.js";
 
 const PLACEHOLDERS = {
@@ -400,6 +401,7 @@ export async function runView(app) {
     else out.append(comparisonView(app, job.result));
     const files = jobFiles(job);
     if (files) out.append(files);
+    out.append(reproducibilityCard(job, { onNewJob: (fresh) => follow(fresh.id) }));
     if (app.refreshSessions) app.refreshSessions();
   }
 

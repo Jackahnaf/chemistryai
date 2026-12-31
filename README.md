@@ -112,6 +112,24 @@ When a comparison finishes, **Use one of these models in a workflow** opens the 
 
 ![The comparison page](docs/screenshots/benchmark.png)
 
+### Provenance: every run writes down what it was
+
+Nothing has to be switched on. When any execution finishes — one model, a comparison, or a workflow — two files appear beside its results: `provenance.json`, a versioned manifest, and `reproducibility.md`, the same record written for a person to read and keep beside a paper.
+
+What is recorded is read from the run itself, never assumed: the model with its version, its adapter and that adapter's configuration, the checkpoint identified by a sha256 of the bytes on disk (and whether they match what the model record declares), a sha256 of every input, the parameters, what input preparation did, what each workflow hand-over did, the package versions the run reported, the machine, and the timestamps and status. Anything that cannot be read is recorded as unavailable with the reason — the accelerator field says this deployment is CPU-only rather than inventing a GPU. No credential, token or environment-variable value is ever written; settings are recorded by name.
+
+### One click to run it again
+
+Every finished execution has a **Reproduce this run** button. Before anything starts, the server checks what the record needs against what is here now and says which of three situations it is in:
+
+- Everything matches, so it runs again as recorded.
+- Something changed that does not change what runs — a package was updated, the hardware is different. The differences are listed, you confirm them, and they are recorded with the new run.
+- The model is gone, its version changed, its adapter or configuration changed, or the checkpoint on disk is not the one that was used. The run is refused with the reason. **Nothing is ever substituted**: a different version is a different model.
+
+The new run is linked to the one it reproduces, and when it finishes its outputs are compared with the original field by field. Only then does anything claim identity, and the claim is the result of that comparison. Where results differ, the difference is measured rather than merely announced — a last digit moving because threaded arithmetic reordered itself is reported as exactly that, and is still not called reproducible.
+
+![Reproducing a run](docs/screenshots/reproduce.png)
+
 ## What a researcher does
 
 Open the website, pick a discipline, and either describe the goal ("which residues contact each other in my protein?") or choose a task. The page lists the models that do it, says in plain language what each needs and what to keep in mind, and shows whether it is ready on this server. Paste or upload your file; the page tells you what it recognised ("PDB structure, 80 atoms, chain A") or what is wrong, before anything runs. Press **Run**. You see the job queued, then running, then finished, and you can download the results (`summary.txt`, CSV tables, the structure as CIF or PDB, images, FASTA) or come back to them for two weeks. Tick several models to run them side by side and compare. A model that cannot run on the server has no Run button; the page says why and which model can do the job instead.
@@ -174,6 +192,7 @@ request ──► intent (ontology + optional Claude)
 - **Execution.** Each model family has its own virtual environment under `envs/`, and each runs as a persistent worker over a line-delimited JSON protocol. A crash or timeout kills only that worker. PyTorch is installed once, in a shared `torchsci` environment, for the PINN, DeepONet and ProteinMPNN models.
 - **Workflows.** `chemistryai/dataflow.py` holds the whole judgement about what one model may hand to another: the kinds of scientific data, which value each task publishes and where, what each input field demands of the data, the conversions that are allowed with the reason each is valid, and the ones that are refused with the reason and what to do instead. `chemistryai/workflows.py` holds the definition, its validation and the dependency order; execution reuses the existing job manager, so a workflow is queued, persisted, resumable and downloadable like any other run.
 - **Benchmarks.** `chemistryai/metrics.py` holds the metrics with their families, units and the conditions under which each is meaningful; `chemistryai/benchmarks.py` holds the datasets, which models may be compared (the registry's own answer for that task), how a quantity is read out of a result and where each reference comes from. A comparison is turned into a workflow of independent steps and executed by the same job manager, so it inherits parallelism, persistence, per-step status, downloads and rerun.
+- **Provenance.** `chemistryai/provenance.py` builds the manifest and the readable report from a finished job, works out what stands between a record and running it again, and compares two runs' outputs. The job manager writes both files for every execution; reproduction is an ordinary submission with a lineage block, so it inherits the queue, persistence and downloads.
 - **Agent.** `chemistryai/agent.py` holds the session logic. Adding a model requires only a registry entry and an adapter. The agent never names a model.
 
 More detail is in `docs/ARCHITECTURE.md`.
