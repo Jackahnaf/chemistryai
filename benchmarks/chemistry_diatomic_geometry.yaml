@@ -1,0 +1,97 @@
+id: chemistry-diatomic-geometry
+name: Equilibrium bond lengths of small molecules
+task: atomistic.relax
+discipline: chemistry
+description: >-
+  Relax six diatomic molecules and water from a deliberately imperfect starting geometry, and measure
+  the bond length each method settles on against the experimental equilibrium value. Bond length is a
+  fair thing to compare across methods in a way total energy is not: every method here has its own
+  arbitrary energy reference, but they all agree on what a distance in angstrom means. The bond length
+  is read from the coordinates the model wrote, by taking the distance between the two atoms.
+reference_kind: measured
+source:
+  citation: >-
+    K. P. Huber and G. Herzberg, Molecular Spectra and Molecular Structure IV: Constants of Diatomic
+    Molecules (Van Nostrand Reinhold, 1979), as tabulated by the NIST Computational Chemistry
+    Comparison and Benchmark Database. Water's equilibrium geometry is the microwave value of
+    Benedict, Gailar and Plyler, J. Chem. Phys. 24, 1139 (1956).
+  version: "literature values, quoted"
+  url: "https://cccbdb.nist.gov/"
+license:
+  spdx: "unspecified"
+  note: >-
+    Seven numbers quoted from the published literature with their source. No dataset is redistributed.
+    These values were taken from the cited work and have not been re-measured in this deployment.
+metrics: [signed_error, mae, max_abs_error]
+difference_metrics: [pairwise_max_difference]
+limitations:
+  - These are equilibrium (re) values. A relaxed geometry on a potential energy surface is also an re value, so the two are the same kind of quantity, but a vibrationally averaged (r0) measurement is not and must not be compared with either.
+  - Seven small molecules say what a method does on simple covalent bonds between light elements. They say nothing about transition metals, weak interactions or solids.
+  - Both models here are semi-empirical tight binding. A method that gets a bond length right can still get an energy or a barrier badly wrong.
+  - The reference values are quoted from the literature and were not re-measured here, so an error in the quotation would appear as an error of the model.
+cases:
+  - id: h2
+    description: "H2, started 0.10 A too long"
+    quantity: H-H bond length
+    unit: A
+    inputs: {structure: "2\nH2\nH 0.0 0.0 0.0\nH 0.0 0.0 0.84\n", format: xyz}
+    params: {fmax: 0.001, max_steps: 200}
+    prediction: {kind: distance, atoms: [0, 1]}
+    reference: {kind: measured, value: 0.74144}
+  - id: n2
+    description: "N2, started 0.05 A too long"
+    quantity: N-N bond length
+    unit: A
+    inputs: {structure: "2\nN2\nN 0.0 0.0 0.0\nN 0.0 0.0 1.15\n", format: xyz}
+    params: {fmax: 0.001, max_steps: 200}
+    prediction: {kind: distance, atoms: [0, 1]}
+    reference: {kind: measured, value: 1.09768}
+  - id: o2
+    description: "O2, started 0.09 A too short"
+    quantity: O-O bond length
+    unit: A
+    inputs: {structure: "2\nO2\nO 0.0 0.0 0.0\nO 0.0 0.0 1.12\n", format: xyz}
+    params: {fmax: 0.001, max_steps: 200}
+    prediction: {kind: distance, atoms: [0, 1]}
+    reference: {kind: measured, value: 1.20752}
+  - id: co
+    description: "CO, started 0.07 A too short"
+    quantity: C-O bond length
+    unit: A
+    inputs: {structure: "2\nCO\nC 0.0 0.0 0.0\nO 0.0 0.0 1.06\n", format: xyz}
+    params: {fmax: 0.001, max_steps: 200}
+    prediction: {kind: distance, atoms: [0, 1]}
+    reference: {kind: measured, value: 1.12823}
+  - id: hf
+    description: "HF, started 0.08 A too long"
+    quantity: H-F bond length
+    unit: A
+    inputs: {structure: "2\nHF\nH 0.0 0.0 0.0\nF 0.0 0.0 1.00\n", format: xyz}
+    params: {fmax: 0.001, max_steps: 200}
+    prediction: {kind: distance, atoms: [0, 1]}
+    reference: {kind: measured, value: 0.91680}
+  - id: cl2
+    description: "Cl2, started 0.09 A too short"
+    quantity: Cl-Cl bond length
+    unit: A
+    inputs: {structure: "2\nCl2\nCl 0.0 0.0 0.0\nCl 0.0 0.0 1.90\n", format: xyz}
+    params: {fmax: 0.001, max_steps: 200}
+    prediction: {kind: distance, atoms: [0, 1]}
+    reference: {kind: measured, value: 1.98790}
+  - id: water_bond
+    description: "Water, started with both O-H bonds 0.04 A too long and the angle 4 deg too wide"
+    quantity: O-H bond length
+    unit: A
+    inputs: {structure: "3\nH2O\nO 0.000000 0.000000 0.000000\nH 0.000000 0.792000 0.620000\nH 0.000000 -0.792000 0.620000\n", format: xyz}
+    params: {fmax: 0.001, max_steps: 200}
+    prediction: {kind: distance, atoms: [0, 1]}
+    reference: {kind: measured, value: 0.95720}
+    note: The two O-H bonds are equivalent by symmetry, so only the first is measured.
+  - id: water_angle
+    description: "Water, the same relaxation, measuring the H-O-H angle"
+    quantity: H-O-H angle
+    unit: degree
+    inputs: {structure: "3\nH2O\nO 0.000000 0.000000 0.000000\nH 0.000000 0.792000 0.620000\nH 0.000000 -0.792000 0.620000\n", format: xyz}
+    params: {fmax: 0.001, max_steps: 200}
+    prediction: {kind: angle, atoms: [1, 0, 2]}
+    reference: {kind: measured, value: 104.52}

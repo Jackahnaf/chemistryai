@@ -8,7 +8,7 @@ from typing import Any
 
 import yaml
 
-from .tasks import TASKS
+from .tasks import DISCIPLINES, TASKS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGISTRY_DIR = os.path.join(ROOT, "registry", "models")
@@ -20,8 +20,10 @@ AUDIT_PATH = os.path.join(ROOT, "registry", "verification", "audit.json")
 STATUSES = {
     "working": "Runs end to end inside ChemistryAI with the model's own pretrained weights (or, for physics codes and tools, its own algorithm), verified by scripts/audit_models.py.",
 }
-PENDING_STATUS = ("Not in the active registry: the package installs, but its pretrained weights are served from a host the "
-                  "build environment could not reach, so no adapter could be verified. ChemistryAI cannot run it.")
+PENDING_STATUS = ("Not in the active registry and not executable here. These are real, published models kept on record so "
+                  "that a search can tell you they exist. Each one says in its own words why this deployment cannot run it: "
+                  "weights on a host the build environment cannot reach, weights under a licence that restricts their use, a "
+                  "dependency that cannot be installed into an isolated environment, or hardware this deployment does not have.")
 
 EVIDENCE = {
     "paper-reported": "Number taken from the cited publication; not re-verified by ChemistryAI.",
@@ -77,6 +79,29 @@ class Model:
     audit: dict = field(default_factory=dict)
 
     @property
+    def disciplines(self) -> list[str]:
+        """Disciplines this model serves, derived from the tasks it declares.
+
+        Derived rather than declared so that the 37 chemistry records needed no edit when
+        physics and biology were added, and so a record can never claim a discipline whose
+        tasks it does not implement. A record may still pin it explicitly with `discipline:`.
+        """
+        declared = self.raw.get("discipline")
+        if declared:
+            return [declared] if isinstance(declared, str) else list(declared)
+        seen = []
+        for t in self.tasks:
+            d = TASKS[t].discipline if t in TASKS else None
+            if d and d not in seen:
+                seen.append(d)
+        return seen or ["chemistry"]
+
+    @property
+    def discipline(self) -> str:
+        """The model's primary discipline: the one most of its tasks belong to."""
+        return self.disciplines[0]
+
+    @property
     def runnable(self) -> bool:
         return self.status == "working" and bool(self.execution.get("adapter"))
 
@@ -93,6 +118,8 @@ class Model:
         d["runnable"] = self.runnable
         d["status_description"] = STATUSES[self.status]
         d["audit"] = self.audit
+        d["discipline"] = self.discipline
+        d["disciplines"] = self.disciplines
         return d
 
 
@@ -116,6 +143,15 @@ def _validate(d: dict, path: str) -> None:
             raise RegistryError(f"{path}: benchmark {b.get('metric')!r} has no source")
     if d["status"] == "working" and not d.get("execution", {}).get("adapter"):
         raise RegistryError(f"{path}: status 'working' requires execution.adapter")
+    if "discipline" in d:
+        decl = d["discipline"] if isinstance(d["discipline"], list) else [d["discipline"]]
+        unknown = [x for x in decl if x not in DISCIPLINES]
+        if unknown:
+            raise RegistryError(f"{path}: unknown discipline(s) {unknown}; use one of {sorted(DISCIPLINES)}")
+        served = {TASKS[t].discipline for t in d["tasks"] if t in TASKS}
+        wrong = [x for x in decl if x not in served]
+        if wrong:
+            raise RegistryError(f"{path}: declares discipline {wrong} but none of its tasks belong to it (tasks cover {sorted(served)})")
     ex = d.get("execution") or {}
     if ex.get("adapter"):
         for t in ex.get("tasks", d["tasks"]):
@@ -206,14 +242,27 @@ class Registry:
         s["models"] = sum(1 for m in self.models.values() if not m.is_tool)
         s["tools"] = sum(1 for m in self.models.values() if m.is_tool)
         s["pending"] = len(self.pending)
+        s["by_discipline"] = {
+            d: {"models": len([m for m in self.models.values() if d in m.disciplines]),
+                "runnable": len([m for m in self.models.values() if d in m.disciplines and m.runnable]),
+                "tasks": len([t for t in TASKS.values() if t.discipline == d]),
+                "pending": len([p for p in self.pending
+                                if d in {TASKS[t].discipline for t in p.get("tasks", []) if t in TASKS}])}
+            for d in DISCIPLINES}
         s["tasks_covered"] = len({t for m in self.models.values() for t in m.tasks})
         s["executable_tasks"] = len({t for m in self.models.values() if m.runnable for t in m.execution.get("tasks", m.tasks)})
         return s
 
+    def for_discipline(self, discipline: str) -> list[Model]:
+        return [m for m in self.models.values() if discipline in m.disciplines]
+
     def filter(self, *, task: str | None = None, category: str | None = None, status: str | None = None,
+               discipline: str | None = None,
                input_type: str | None = None, output_type: str | None = None, domain: str | None = None,
                runnable: bool | None = None, license_type: str | None = None, text: str | None = None) -> list[Model]:
         out = self.all()
+        if discipline:
+            out = [m for m in out if discipline in m.disciplines]
         if task:
             out = [m for m in out if task in m.tasks]
         if category:

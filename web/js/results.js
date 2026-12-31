@@ -219,7 +219,23 @@ export function structureViewer(structure, { height = 240 } = {}) {
 
 /* ------------------------------------------------------------------ run card */
 
-export function runCard(run, { compact = false } = {}) {
+/* The files a finished job produced, each a plain link to the server's copy. */
+export function jobFiles(job) {
+  const files = job.files || [];
+  if (!files.length) return null;
+  const kb = (n) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} kB`);
+  return el("div.card", {}, [
+    el("div.card-head", {}, [el("h4", { text: "Download your results" }),
+      el("span.hint", { text: "Kept on the server for two weeks." })]),
+    el("div.card-body", {}, [el("table.data", {}, [el("tbody", {}, files.map((f) => el("tr", {}, [
+      el("td", {}, [el("a", { href: `/api/jobs/${job.id}/files/${encodeURIComponent(f.name)}`, download: f.name, text: f.name })]),
+      el("td.n", { text: kb(f.bytes) }),
+      el("td", { text: f.description || "" }),
+    ])))])]),
+  ]);
+}
+
+export function runCard(run, { compact = false, onAlternative = null } = {}) {
   const head = el("div.result-head", {}, [
     el("h3", { text: run.purpose || run.task_name || run.task }),
     el("span.spacer"),
@@ -240,10 +256,18 @@ export function runCard(run, { compact = false } = {}) {
     const err = run.error || {};
     body.append(el("div.notice.bad", {}, [
       el("div", {}, [el("b", { text: `${(err.kind || "error").replace(/_/g, " ")}: ` }), err.message || "the model did not return a result"]),
+      err.what_to_do ? el("div.small", { style: "margin-top:4px", text: err.what_to_do }) : null,
       err.hint ? el("div.small.muted", { text: err.hint }) : null,
     ]));
-    if (err.traceback || err.stderr) {
-      body.append(disclosure("Technical detail", () => el("pre.log", { text: err.traceback || err.stderr })));
+    if ((err.alternatives || []).length) {
+      body.append(el("div.rowgap", {}, [el("span.hint", { text: "These models run this task here:" })].concat(
+        err.alternatives.map((a) => (onAlternative
+          ? el("button.btn.small", { text: a.name, onclick: () => onAlternative(a) })
+          : el("span.tag", { text: a.name }))))));
+    }
+    const tech = err.traceback || err.stderr || err.for_administrator || err.technical;
+    if (tech) {
+      body.append(disclosure("Technical detail (for the administrator)", () => el("pre.log", { text: [err.technical, err.traceback || err.stderr].filter(Boolean).join("\n\n") || tech })));
     }
     return card;
   }

@@ -58,6 +58,9 @@ def handle(req):
         resp["timing"] = {"load_s": round(load_s, 3), "compute_s": round(time.time() - t1, 3)}
     except AdapterError as e:
         resp["error"] = {"kind": e.kind, "message": str(e)}
+    except MemoryError:
+        resp["error"] = {"kind": "resource_limit",
+                         "message": "the model ran out of memory on this server for an input of this size"}
     except Exception as e:  # noqa: BLE001
         resp["error"] = {"kind": "internal_error", "message": f"{type(e).__name__}: {e}",
                          "traceback": traceback.format_exc()[-3000:]}

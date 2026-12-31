@@ -1,0 +1,423 @@
+# Physics: continuum mechanics and PDEs, transport, quantum dynamics, electromagnetism,
+# astrophysics and scientific machine learning.
+#
+# Every record here executes in this deployment. Physics codes that are known and relevant but
+# cannot run here (OpenFOAM, FEniCSx, NVIDIA PhysicsNeMo, Fourier Neural Operator) are parked in
+# registry/pending/catalog_only.yaml with the reason, exactly as blocked chemistry models are.
+---
+id: scikit-fem
+name: scikit-fem
+version: 13.0.0
+category: Continuum mechanics and PDEs
+tasks: [physics.pde_solve, physics.fem_static, physics.em_modes]
+description: >-
+  A finite-element assembler for Python: it builds stiffness and mass matrices for a mesh and
+  element pair, which SciCore drives to solve reference boundary-value problems, static heat
+  conduction and linear elasticity, and the 2-D Helmholtz eigenvalue problem that gives a
+  waveguide's cutoff modes. Classical, deterministic numerics with no learned parameters.
+status: working
+status_detail: >-
+  Runs in the 'physics' environment on CPU. Reference problems and built-in geometries solve in
+  well under a second; a mesh you upload solves as fast as its size allows.
+paper:
+  title: "scikit-fem: A Python package for finite element assembly"
+  authors: Tom Gustafsson, G. D. McBain
+  institutions: Aalto University; Memjet Australia
+  venue: Journal of Open Source Software 5(52), 2369
+  year: 2020
+  doi: 10.21105/joss.02369
+  url: https://joss.theoj.org/papers/10.21105/joss.02369
+code:
+  repo: https://github.com/kinnala/scikit-fem
+  package: scikit-fem
+license:
+  spdx: BSD-3-Clause
+  source: "LICENSE shipped in the scikit-fem 13.0.0 wheel; PyPI classifier 'License :: OSI Approved :: BSD License'"
+inputs: ["named reference problem", "built-in geometry", "Gmsh .msh mesh", "material parameters", "boundary conditions"]
+outputs: ["solution field sampled on a grid", "error against the analytic solution", "peak and mean field value",
+          "strain energy", "von Mises stress", "cutoff wavenumbers and frequencies", "degrees of freedom"]
+domain: [solid mechanics, heat transfer, electromagnetism, elliptic and eigenvalue PDE problems]
+elements: "Not element-based: the inputs are geometry, material properties and boundary conditions"
+hardware: {minimum: CPU, recommended: CPU, verified_here: "CPU; reference problems < 1 s, 65k-DOF 2-D Poisson ~2 s"}
+dependencies: {python: ">=3.11", key: [scikit-fem, numpy, scipy, meshio], isolated_env: physics}
+weights: {pretrained: false, bundled_with_package: false, note: "Deterministic numerics; no learned parameters."}
+benchmarks: []
+limitations:
+  - "Linear, small-strain, single-material analysis only: no contact, plasticity, large deformation or multi-step loading."
+  - "Two-dimensional meshes only in this deployment; 3-D assembly is supported upstream but no 3-D task is exposed here."
+  - "Boundary conditions are fixed per problem (zero Dirichlet on the whole boundary for heat, clamped left edge for elasticity); arbitrary boundary conditions need an uploaded problem definition, which is not yet supported."
+  - "Mesh convergence is not checked automatically. A single run on a single mesh is not a converged answer."
+  - "The waveguide solver assumes a hollow, lossless, perfectly conducting, vacuum-filled guide."
+  - "In 1-D the P1 Galerkin solution of the Poisson equation is nodally exact, so the reported error there is unusually small and is not representative of finite-element error in general."
+execution:
+  adapter: "adapters.physics_fem:ScikitFEMAdapter"
+  env: physics
+  tasks: [physics.pde_solve, physics.fem_static, physics.em_modes]
+install: {command: "uv pip install scikit-fem numpy scipy meshio"}
+keywords: [finite element, fem, elasticity, stress, heat conduction, poisson, helmholtz, waveguide, mesh, structural analysis]
+metadata_sources:
+  - "https://joss.theoj.org/papers/10.21105/joss.02369"
+  - "https://github.com/kinnala/scikit-fem"
+  - "PyPI metadata and bundled LICENSE for scikit-fem 13.0.0"
+comparison_group:
+  task: physics.pde_solve
+  family: "mesh-based solver"
+  note: "Directly comparable with the PINN record on physics.pde_solve: both are scored against the same analytic solution on the same sample grid."
+scope:
+  systems: [continuum domains, 2-D meshes, waveguide cross-sections]
+  problems: [poisson_1d, poisson_2d_square, heat_steady_1d, heat_conduction, linear_elasticity, rectangular/circular/L-shaped waveguides]
+---
+id: fipy
+name: FiPy
+version: 4.0.3
+category: Fluid and transport simulation
+tasks: [physics.transport]
+description: >-
+  A finite-volume partial-differential-equation solver from NIST. SciCore drives it for
+  one-dimensional transport: pure diffusion, convection-diffusion and the viscous Burgers
+  equation, reporting the profile with the cell Peclet, Courant and Fourier numbers that decide
+  whether the discretisation is trustworthy, and an analytic comparison where one exists.
+status: working
+status_detail: >-
+  Runs in the 'physics' environment on CPU. A 100-cell, 200-step run takes a few seconds.
+paper:
+  title: "FiPy: Partial Differential Equations with Python"
+  authors: Jonathan E. Guyer, Daniel Wheeler, James A. Warren
+  institutions: National Institute of Standards and Technology (NIST)
+  venue: Computing in Science & Engineering 11(3), 6-15
+  year: 2009
+  doi: 10.1109/MCSE.2009.52
+  url: https://pages.nist.gov/fipy/en/stable/
+code:
+  repo: https://github.com/usnistgov/fipy
+  package: fipy
+  web: https://pages.nist.gov/fipy/
+license:
+  spdx: "NIST-PD (public domain, US works of NIST employees per 17 U.S.C. 105)"
+  source: "'Terms of Use' LICENSE file shipped in the fipy 4.0.3 wheel"
+inputs: ["transport equation choice", "grid resolution", "diffusivity", "velocity", "end time and step count", "inlet value"]
+outputs: ["cell-centre coordinates", "field profile at the end time", "integral of the field",
+          "cell Peclet, Courant and Fourier numbers", "relative L2 error against the erfc solution where applicable"]
+domain: [mass and heat transport, advection-diffusion, nonlinear scalar conservation laws]
+hardware: {minimum: CPU, recommended: CPU, verified_here: "CPU; 100 cells x 200 implicit steps ~3 s"}
+dependencies: {python: ">=3.11", key: [fipy, numpy, scipy], isolated_env: physics}
+weights: {pretrained: false, bundled_with_package: false, note: "Deterministic numerics; no learned parameters."}
+benchmarks: []
+limitations:
+  - "This is not a Navier-Stokes solver: there is no momentum equation, no pressure-velocity coupling and no turbulence model, so it cannot do general CFD."
+  - "One spatial dimension and a uniform grid in this deployment. FiPy itself supports 2-D and 3-D meshes; no such task is exposed here."
+  - "Boundary conditions are fixed per problem (Dirichlet inlet, Dirichlet or zero-gradient outlet)."
+  - "The analytic comparison only applies to pure diffusion into a semi-infinite medium, and is withheld once the front reaches the far boundary."
+  - "An implicit Euler step is stable but first-order accurate in time; a short run with a coarse step can be smooth and still wrong."
+execution:
+  adapter: "adapters.physics_transport:FiPyAdapter"
+  env: physics
+  tasks: [physics.transport]
+install: {command: "uv pip install fipy numpy scipy"}
+keywords: [cfd, transport, diffusion, advection, convection, burgers, finite volume, peclet, nist]
+metadata_sources:
+  - "https://pages.nist.gov/fipy/en/stable/"
+  - "https://pages.nist.gov/fipy/en/stable/_static/fipy.bib"
+  - "Bundled LICENSE ('Terms of Use') in the fipy 4.0.3 wheel"
+comparison_group: {task: physics.transport, family: "finite-volume transport"}
+scope:
+  systems: [1-D transport domains]
+  problems: [diffusion, convection_diffusion, burgers]
+---
+id: qutip
+name: QuTiP
+version: 5.3.1
+category: Quantum and condensed matter physics
+tasks: [physics.quantum_dynamics]
+description: >-
+  The Quantum Toolbox in Python: exact numerical solution of the dynamics of small quantum
+  systems, closed under the Schrodinger equation or open under the Lindblad master equation.
+  SciCore exposes four standard model systems (driven qubit, damped qubit, Jaynes-Cummings cavity
+  QED, transverse-field Ising chain) with their natural observables and the Hamiltonian spectrum.
+status: working
+status_detail: >-
+  Runs in the 'physics' environment on CPU. A qubit or a 6-spin chain solves in under a second;
+  the Hilbert space grows as 2^N, so larger chains cost exponentially more.
+paper:
+  title: "QuTiP 5: The Quantum Toolbox in Python"
+  authors: Neill Lambert, Eric Giguere, Paul Menczel, Boxi Li, Patrick Hopf, Gerardo Suarez, et al.
+  institutions: RIKEN; Chalmers University of Technology; Aberystwyth University and others
+  venue: arXiv:2412.04705
+  year: 2024
+  doi: 10.48550/arXiv.2412.04705
+  url: https://arxiv.org/abs/2412.04705
+code:
+  repo: https://github.com/qutip/qutip
+  package: qutip
+  web: https://qutip.org
+license:
+  spdx: BSD-3-Clause
+  source: "License-Expression 'BSD-3-Clause' in the qutip 5.3.1 wheel metadata and its bundled LICENSE"
+inputs: ["model system choice", "Hamiltonian parameters (drive, detuning, coupling, field)", "decay rate", "Fock-space or chain size", "evolution time and sample count"]
+outputs: ["expectation-value traces over time", "final-state purity", "low-lying eigenenergies", "ground-state energy", "Hilbert-space dimension"]
+domain: [quantum optics, cavity QED, open quantum systems, quantum magnetism, condensed matter model Hamiltonians]
+hardware: {minimum: CPU, recommended: "CPU; memory grows as 2^N for spin chains", verified_here: "CPU; 6-spin chain and Jaynes-Cummings (20 states) < 1 s"}
+dependencies: {python: ">=3.11", key: [qutip, numpy, scipy], isolated_env: physics}
+weights: {pretrained: false, bundled_with_package: false, note: "Exact numerics on a specified Hamiltonian; no learned parameters."}
+benchmarks: []
+limitations:
+  - "Only the four built-in model systems are exposed; an arbitrary Hamiltonian cannot yet be supplied through this interface."
+  - "Exact diagonalisation and dense time evolution scale exponentially: spin chains are capped at 10 spins (1024 states) and cavities at 40 Fock levels here."
+  - "A truncated Fock space changes the answer. If the photon number approaches the cutoff, the result is truncation error, not physics."
+  - "Model units throughout (frequencies in units of 2*pi, energies in units of J); nothing is converted to SI."
+  - "Short chains are dominated by finite-size effects near a critical point; these are not thermodynamic-limit results."
+execution:
+  adapter: "adapters.physics_quantum:QuTiPAdapter"
+  env: physics
+  tasks: [physics.quantum_dynamics]
+install: {command: "uv pip install qutip numpy scipy"}
+keywords: [quantum, qubit, lindblad, master equation, cavity qed, jaynes-cummings, ising, spin chain, condensed matter, open quantum system]
+metadata_sources:
+  - "https://arxiv.org/abs/2412.04705"
+  - "https://github.com/qutip/qutip"
+  - "PyPI metadata and bundled LICENSE for qutip 5.3.1"
+comparison_group: {task: physics.quantum_dynamics, family: "exact quantum dynamics"}
+scope:
+  systems: [driven_qubit, damped_qubit, jaynes_cummings, transverse_field_ising]
+  max_hilbert_dimension: 1024
+---
+id: rebound
+name: REBOUND
+version: 5.2.5
+category: Astrophysics
+tasks: [physics.nbody]
+description: >-
+  An N-body integrator for gravitational dynamics, with the adaptive high-order IAS15 scheme, the
+  symplectic Wisdom-Holman WHFast scheme, the hybrid Mercurius scheme and leapfrog. SciCore runs
+  built-in planetary systems or bodies you specify and reports the resulting orbits together with
+  the relative energy error, which is how such an integration is judged.
+status: working
+status_detail: >-
+  Runs in the 'physics' environment on CPU; REBOUND's C core is compiled in the wheel. A 100-year
+  integration of the inner solar system takes well under a second.
+paper:
+  title: "REBOUND: an open-source multi-purpose N-body code for collisional dynamics"
+  authors: Hanno Rein, Shang-Fei Liu
+  institutions: University of Toronto; Kavli Institute for Astronomy and Astrophysics, Peking University
+  venue: Astronomy & Astrophysics 537, A128
+  year: 2012
+  doi: 10.1051/0004-6361/201118085
+  url: https://www.aanda.org/articles/aa/full_html/2012/01/aa18085-11/aa18085-11.html
+code:
+  repo: https://github.com/hannorein/rebound
+  package: rebound
+  web: https://rebound.readthedocs.io
+license:
+  spdx: GPL-3.0-only
+  source: "License-Expression 'GPL-3.0-only' in the rebound 5.2.5 wheel metadata and its bundled GPLv3 LICENSE"
+inputs: ["built-in system or explicit bodies (masses with orbital elements or Cartesian state vectors)", "integrator choice", "integration time", "timestep", "sample count"]
+outputs: ["final osculating orbital elements per body", "sampled barycentric positions", "relative energy error over the integration", "wall time"]
+domain: [celestial mechanics, planetary dynamics, orbital stability, symplectic integration]
+hardware: {minimum: CPU, recommended: CPU, verified_here: "CPU; 5-body, 100-year IAS15 integration ~0.25 s"}
+dependencies: {python: ">=3.11", key: [rebound, numpy], isolated_env: physics}
+weights: {pretrained: false, bundled_with_package: false, note: "Deterministic numerical integration; no learned parameters."}
+benchmarks: []
+limitations:
+  - "Newtonian point masses only: no general-relativistic precession, tides, radiation forces or non-gravitational accelerations."
+  - "Built-in systems use literal J2000 osculating elements from the JPL planetary fact sheets, not a fetched ephemeris, so they model the system rather than give its state today."
+  - "Collisions and close encounters are not configured here; a fixed-step integrator can integrate through an encounter and produce nonsense."
+  - "Energy error measures the integrator, not the physics. A tiny energy error on the wrong initial conditions is still the wrong answer."
+  - "Capped at 50 bodies in this deployment."
+execution:
+  adapter: "adapters.physics_astro:ReboundAdapter"
+  env: physics
+  tasks: [physics.nbody]
+install: {command: "uv pip install rebound numpy"}
+keywords: [n-body, orbit, astrophysics, celestial mechanics, symplectic, ias15, whfast, planetary, solar system]
+metadata_sources:
+  - "https://www.aanda.org/articles/aa/full_html/2012/01/aa18085-11/aa18085-11.html"
+  - "https://rebound.readthedocs.io"
+  - "PyPI metadata and bundled LICENSE for rebound 5.2.5"
+comparison_group:
+  task: physics.nbody
+  family: "N-body integration"
+  note: "Different integrators on the same system and time span are comparable through their relative energy error and wall time."
+scope:
+  systems: [sun_earth, sun_jupiter_saturn, inner_solar_system, custom]
+  max_bodies: 50
+---
+id: astropy-cosmology
+name: Astropy (cosmology)
+version: 8.0.3
+category: Astrophysics
+tasks: [physics.cosmology]
+description: >-
+  The cosmology subpackage of Astropy: exact numerical integration of the
+  Friedmann-Lemaitre-Robertson-Walker metric for comoving, luminosity and angular-diameter
+  distances, distance modulus, lookback time, age and H(z), for published parameter sets
+  (Planck 2018, Planck 2015, WMAP9) or a flat LambdaCDM model you specify.
+status: working
+status_detail: "Runs in the 'physics' environment on CPU; results are returned in milliseconds."
+paper:
+  title: "The Astropy Project: Sustaining and Growing a Community-oriented Open-source Project and the Latest Major Release (v5.0) of the Core Package"
+  authors: Astropy Collaboration (Adrian M. Price-Whelan et al.)
+  institutions: The Astropy Project (multi-institution)
+  venue: The Astrophysical Journal 935, 167
+  year: 2022
+  doi: 10.3847/1538-4357/ac7c74
+  url: https://iopscience.iop.org/article/10.3847/1538-4357/ac7c74
+code:
+  repo: https://github.com/astropy/astropy
+  package: astropy
+  web: https://www.astropy.org/
+license:
+  spdx: BSD-3-Clause
+  source: "License-Expression 'BSD-3-Clause' in the astropy 8.0.3 wheel metadata and its bundled LICENSE.rst"
+inputs: ["one or more redshifts", "named parameter set or custom H0 and Om0"]
+outputs: ["comoving, luminosity and angular-diameter distance in Mpc", "distance modulus", "age and lookback time in Gyr", "H(z)", "the parameter set used"]
+domain: [cosmology, observational astronomy, distance-redshift relation]
+hardware: {minimum: CPU, recommended: CPU, verified_here: "CPU; five redshifts in a few milliseconds"}
+dependencies: {python: ">=3.11", key: [astropy, numpy, scipy], isolated_env: physics}
+weights: {pretrained: false, bundled_with_package: true, note: "No learned parameters. The published cosmological parameter sets ship inside the astropy package."}
+benchmarks: []
+limitations:
+  - "These are exact integrals of a stated cosmology, not fits to data: changing the parameter set changes the answer without making it more accurate."
+  - "Only flat LambdaCDM is offered for custom parameters here; curvature, evolving dark energy and massive-neutrino variants exist upstream but are not exposed."
+  - "The published parameter sets are constrained by data over a limited redshift range and extrapolate beyond it."
+  - "No observational quantity (magnitudes, K-corrections, extinction) is computed; this is the background cosmology only."
+execution:
+  adapter: "adapters.physics_astro:AstropyCosmologyAdapter"
+  env: physics
+  tasks: [physics.cosmology]
+install: {command: "uv pip install astropy numpy scipy"}
+keywords: [cosmology, redshift, luminosity distance, hubble constant, lambda cdm, planck, wmap, age of the universe, astrophysics]
+metadata_sources:
+  - "https://iopscience.iop.org/article/10.3847/1538-4357/ac7c74"
+  - "https://docs.astropy.org/en/stable/cosmology/"
+  - "PyPI metadata and bundled LICENSE for astropy 8.0.3"
+comparison_group:
+  task: physics.cosmology
+  family: "FLRW background cosmology"
+  note: "Different parameter sets at the same redshift are comparable: the difference between them is the quantity of interest."
+scope:
+  systems: [FLRW background cosmologies]
+  redshift_range: "0 to 1500"
+---
+id: deepxde-pinn
+name: "DeepXDE (physics-informed neural network)"
+version: 1.15.1
+category: Scientific machine learning
+tasks: [physics.pde_solve]
+description: >-
+  A physics-informed neural network: a small fully-connected network is trained so that the PDE
+  residual and the boundary conditions are its loss, with derivatives taken by automatic
+  differentiation. Nothing is pretrained -- each run trains from scratch on the problem you ask
+  for, which is why the error it reports is measured and why it depends on the seed.
+status: working
+status_detail: >-
+  Runs in the 'torchsci' environment on CPU with the PyTorch backend. A 1-D reference problem
+  trains in roughly one to two minutes at the default 6000 iterations; the 2-D problem takes
+  several minutes. No weights are downloaded.
+paper:
+  title: "DeepXDE: A Deep Learning Library for Solving Differential Equations"
+  authors: Lu Lu, Xuhui Meng, Zhiping Mao, George Em Karniadakis
+  institutions: Brown University; Massachusetts Institute of Technology
+  venue: SIAM Review 63(1), 208-228
+  year: 2021
+  doi: 10.1137/19M1274067
+  url: https://epubs.siam.org/doi/10.1137/19M1274067
+code:
+  repo: https://github.com/lululxvi/deepxde
+  package: deepxde
+  web: https://deepxde.readthedocs.io
+license:
+  spdx: LGPL-2.1
+  source: "License field 'LGPL-2.1' in the deepxde 1.15.1 wheel metadata"
+inputs: ["named reference problem", "network width and depth", "iteration count", "random seed", "sample resolution"]
+outputs: ["solution sampled on a grid", "L2 and L-infinity error against the analytic solution", "trainable parameter count", "training-loss history", "training time"]
+domain: [PDE surrogates, scientific machine learning, physics-informed learning]
+hardware: {minimum: "CPU, ~2 GB RAM", recommended: "GPU for larger problems", verified_here: "CPU (4 threads); 1-D Poisson, 3000 iterations, ~100 s, relative L2 error 2.5e-4"}
+dependencies: {python: ">=3.11", key: [deepxde, torch, numpy, scipy], isolated_env: torchsci}
+weights:
+  pretrained: false
+  bundled_with_package: false
+  note: "No pretrained weights exist or are needed: the network is trained from scratch on the PDE you select, in this environment, on every run."
+benchmarks: []
+limitations:
+  - "Stochastic: the error depends on the random seed, the network, the collocation points and the iteration count. A single run is one draw, not the method's accuracy."
+  - "On the reference problems it is both slower and less accurate than the finite-element solver, by two to seven orders of magnitude in error. It is registered on the same task so that this is visible rather than hidden."
+  - "Only the three built-in reference problems are exposed; an arbitrary PDE cannot yet be supplied through this interface."
+  - "Trained with Adam only. L-BFGS refinement, adaptive weighting and hard-constraint formulations, which are what make PINNs competitive, are not applied here."
+  - "PINNs are valuable for inverse problems, noisy data and high-dimensional domains. None of those cases is exercised by these forward reference problems."
+execution:
+  adapter: "adapters.physics_sciml:DeepXDEPINNAdapter"
+  env: torchsci
+  tasks: [physics.pde_solve]
+install: {command: "uv pip install deepxde torch numpy scipy"}
+keywords: [pinn, physics-informed neural network, deepxde, pde, surrogate, scientific machine learning, automatic differentiation]
+metadata_sources:
+  - "https://epubs.siam.org/doi/10.1137/19M1274067"
+  - "https://deepxde.readthedocs.io"
+  - "PyPI metadata for deepxde 1.15.1"
+comparison_group:
+  task: physics.pde_solve
+  family: "neural PDE solver"
+  note: "Directly comparable with scikit-fem on physics.pde_solve: both are scored against the same analytic solution on the same sample grid."
+scope:
+  systems: [continuum domains]
+  problems: [poisson_1d, poisson_2d_square, heat_steady_1d]
+---
+id: deepxde-deeponet
+name: "DeepONet (DeepXDE implementation)"
+version: 1.15.1
+category: Scientific machine learning
+tasks: [physics.operator_learning]
+description: >-
+  A deep operator network: a branch network reads an input function at fixed sensor points, a
+  trunk network reads the evaluation coordinate, and their inner product approximates an operator
+  between function spaces. SciCore trains it from scratch on the antiderivative operator with
+  input functions drawn from a Gaussian random field generated locally, and measures its error on
+  held-out functions.
+status: working
+status_detail: >-
+  Runs in the 'torchsci' environment on CPU. Training on 100 input functions for 8000 iterations
+  takes a few minutes. No weights and no datasets are downloaded.
+paper:
+  title: "Learning nonlinear operators via DeepONet based on the universal approximation theorem of operators"
+  authors: Lu Lu, Pengzhan Jin, Guofei Pang, Zhongqiang Zhang, George Em Karniadakis
+  institutions: Brown University; Peking University; Worcester Polytechnic Institute
+  venue: Nature Machine Intelligence 3, 218-229
+  year: 2021
+  doi: 10.1038/s42256-021-00302-5
+  url: https://www.nature.com/articles/s42256-021-00302-5
+code:
+  repo: https://github.com/lululxvi/deepxde
+  package: deepxde
+license:
+  spdx: LGPL-2.1
+  source: "License field 'LGPL-2.1' in the deepxde 1.15.1 wheel metadata"
+inputs: ["operator choice", "number of training functions", "iteration count", "network width and depth", "random seed"]
+outputs: ["relative L2 error on held-out functions", "trainable parameter count", "training-loss history", "training time", "one example prediction against its reference"]
+domain: [operator learning, surrogate modelling, scientific machine learning]
+hardware: {minimum: "CPU, ~2 GB RAM", recommended: "GPU for realistic operators", verified_here: "CPU (4 threads); 100 training functions, 3000 iterations, a few minutes"}
+dependencies: {python: ">=3.11", key: [deepxde, torch, numpy, scipy], isolated_env: torchsci}
+weights:
+  pretrained: false
+  bundled_with_package: false
+  note: "No pretrained weights: the operator network is trained from scratch here, on data generated analytically in this environment."
+benchmarks: []
+limitations:
+  - "Only the antiderivative operator is executable. It is the standard smoke test for operator learning, not a scientific application; the diffusion-reaction operator in the task schema needs a precomputed dataset this deployment does not ship, and is rejected with that reason."
+  - "The reported error is measured on held-out functions from the same Gaussian random field as training, so it says nothing about functions from a different distribution."
+  - "Stochastic: the error depends on the seed, the training-set size and the iteration count."
+  - "This is DeepONet, not a Fourier Neural Operator; the two have different inductive biases and FNO is not integrated here."
+  - "No physics is enforced in the loss: this is purely data-driven operator regression."
+execution:
+  adapter: "adapters.physics_sciml:DeepXDEDeepONetAdapter"
+  env: torchsci
+  tasks: [physics.operator_learning]
+install: {command: "uv pip install deepxde torch numpy scipy"}
+keywords: [deeponet, neural operator, operator learning, surrogate, scientific machine learning, branch trunk]
+metadata_sources:
+  - "https://www.nature.com/articles/s42256-021-00302-5"
+  - "https://deepxde.readthedocs.io"
+  - "PyPI metadata for deepxde 1.15.1"
+comparison_group: {task: physics.operator_learning, family: "neural operator"}
+scope:
+  systems: [function-space operators]
+  problems: [antiderivative]

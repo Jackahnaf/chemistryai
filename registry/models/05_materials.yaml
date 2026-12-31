@@ -255,6 +255,7 @@ weights:
   pretrained: true
   bundled_with_package: false
   download: https://github.com/txie-93/cgcnn/tree/master/pre-trained (fetched by scripts/fetch_weights.sh, sha256-pinned)
+  local_path: weights/cgcnn
   training_data: Materials Project, 2017-04-19 snapshot (28,046 training structures for the formation-energy model,
     per the checkpoint's stored arguments)
 benchmarks:

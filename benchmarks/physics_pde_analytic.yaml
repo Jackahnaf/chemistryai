@@ -1,0 +1,44 @@
+id: physics-pde-analytic
+name: Reference PDEs with a closed-form solution
+task: physics.pde_solve
+discipline: physics
+description: >-
+  Two boundary-value problems whose exact solution is known in closed form, solved by a finite-element
+  method and by a physics-informed neural network. Both models evaluate the same closed form at the
+  same sample points and report their own answer there, so the error of each is measured against the
+  mathematics rather than against the other model. This is the benchmark that was already implicit in
+  the project's physics tests; here it is run on demand and reported with its metrics.
+reference_kind: closed_form
+source:
+  citation: >-
+    The exact solutions are the standard separable solutions of these equations and are stated in the
+    task's own description: -u'' = pi^2 sin(pi x) on (0,1) with u(0)=u(1)=0 has u = sin(pi x);
+    -k u'' = q on (0,1) with u(0)=u(1)=0 has u = q x (1-x) / (2k).
+  version: "task contract, SciCore"
+  url: ""
+license:
+  spdx: "CC0-1.0"
+  note: Closed-form solutions of textbook boundary-value problems; no dataset is distributed.
+metrics: [relative_l2, max_abs_error, mae]
+difference_metrics: [pairwise_max_difference, pairwise_mae]
+limitations:
+  - The error is measured on a fixed grid of sample points, so it is a sampled error, not a norm over the whole domain.
+  - The neural network trains from scratch on every run and is not deterministic, so its error changes from run to run. The finite-element answer does not.
+  - A small error on a problem with a closed form says nothing about either method on a geometry that has none.
+cases:
+  - id: poisson_1d
+    description: "-u'' = pi^2 sin(pi x) on (0,1), u(0) = u(1) = 0"
+    quantity: Solution u sampled on the grid
+    unit: dimensionless
+    inputs: {problem: poisson_1d}
+    params: {resolution: 41}
+    prediction: {kind: path, path: solution.value}
+    reference: {kind: from_output, path: exact_solution.value}
+  - id: heat_steady_1d
+    description: "-k u'' = q on (0,1), u(0) = u(1) = 0, with k = 1 W/(m K) and q = 1 W/m^3"
+    quantity: Temperature above the fixed boundary
+    unit: K
+    inputs: {problem: heat_steady_1d}
+    params: {resolution: 41, conductivity: 1.0, source: 1.0}
+    prediction: {kind: path, path: solution.value}
+    reference: {kind: from_output, path: exact_solution.value}
